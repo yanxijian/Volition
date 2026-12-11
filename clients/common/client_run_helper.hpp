@@ -101,7 +101,8 @@ namespace volition
 				syncRibbonTokensFromEngine(&engine, &bridge);
 			});
 		client.setInvokeHandler(
-			[](mps::client::ContentView* view, const QString& method, const QByteArray& params, QByteArray* payload, QString* error) -> bool
+			[&client](mps::client::ContentView* view, const QString& method, const QByteArray& params,
+					  QByteArray* payload, QString* error) -> bool
 			{
 				if (method == QLatin1String("volition.show_find"))
 				{
@@ -125,7 +126,8 @@ namespace volition
 					}
 					return true;
 				}
-				if (!view)
+				auto* workspace = dynamic_cast<WorkspaceContentView*>(view);
+				if (!workspace)
 				{
 					if (error)
 					{
@@ -133,18 +135,37 @@ namespace volition
 					}
 					return true;
 				}
-				if (!view->openDocument(path))
+				// Wire deferred completion before opening: a Pending load completes the
+				// Invoke later; destroying the view while Pending fails it as closed.
+				const QString correlationId = client.currentInvokeCorrelationId();
+				workspace->setPendingOpenCallback(
+					[&client, correlationId](bool ok, const QString& loadError)
+					{
+						client.completeDeferredInvoke(correlationId, ok,
+													  ok ? QByteArrayLiteral("ok") : QByteArray{},
+													  ok ? QString() : loadError);
+					});
+				QString loadError;
+				const OpenResult result = workspace->openDocumentWithResult(path, &loadError);
+				if (result == OpenResult::Failed)
 				{
 					if (error)
 					{
-						*error = QStringLiteral("open failed");
+						*error = loadError;
 					}
 					return true;
 				}
-				if (payload)
+				if (result == OpenResult::Loaded)
 				{
-					*payload = QByteArrayLiteral("ok");
+					if (payload)
+					{
+						*payload = QByteArrayLiteral("ok");
+					}
+					return true;
 				}
+				// Pending: suppress the immediate InvokeResult; completeDeferredInvoke
+				// sends it when the load finishes (or the view is closed).
+				client.deferCurrentInvoke();
 				return true;
 			});
 		int connectionExitCode = 0;

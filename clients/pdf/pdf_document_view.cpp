@@ -129,12 +129,16 @@ namespace volition
 		return m_pageCount > 0;
 	}
 
-	bool PdfDocumentView::openPath(const QString& path)
+	OpenResult PdfDocumentView::openPath(const QString& path, QString* error)
 	{
 		closeDocument();
 		if (!QFileInfo::exists(path))
 		{
-			return false;
+			if (error)
+			{
+				*error = QStringLiteral("not-found: ") + path;
+			}
+			return OpenResult::Failed;
 		}
 		setFilePath(path);
 
@@ -144,12 +148,16 @@ namespace volition
 			if (!queryPageCount())
 			{
 				setFilePath({});
-				return false;
+				if (error)
+				{
+					*error = QStringLiteral("io: PDF info failed");
+				}
+				return OpenResult::Failed;
 			}
 			m_pageIndex = 0;
 			renderCurrentPage();
 			updateStatus();
-			return true;
+			return OpenResult::Loaded;
 		}
 #endif
 
@@ -163,17 +171,25 @@ namespace volition
 				m_status->setText(QStringLiteral("FPDF_LoadDocument failed"));
 			}
 			setFilePath({});
-			return false;
+			if (error)
+			{
+				*error = QStringLiteral("io: FPDF_LoadDocument failed");
+			}
+			return OpenResult::Failed;
 		}
 		if (!queryPageCount())
 		{
 			closeDocument();
-			return false;
+			if (error)
+			{
+				*error = QStringLiteral("io: PDF has no pages");
+			}
+			return OpenResult::Failed;
 		}
 		m_pageIndex = 0;
 		renderCurrentPage();
 		updateStatus();
-		return true;
+		return OpenResult::Loaded;
 	}
 
 	bool PdfDocumentView::isBlank() const

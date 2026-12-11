@@ -12,3 +12,70 @@ target_include_directories(volition_client_kind_test PRIVATE
 )
 
 add_test(NAME volition_client_kind_test COMMAND volition_client_kind_test)
+
+# Phase A: in-flight open index lifecycle. Compiles the Host service sources directly
+# (DocumentOpenService lives in the volition_host exe, not a lib). No QProcess.
+add_executable(volition_pending_open_index_test
+  pending_open_index_test.cpp
+  ../host/document_open_service.cpp
+  ../host/library_store.cpp
+)
+target_include_directories(volition_pending_open_index_test PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/../host"
+)
+target_link_libraries(volition_pending_open_index_test PRIVATE
+  mps::host
+  Qt6::Widgets
+  Qt6::Test
+)
+set_target_properties(volition_pending_open_index_test PROPERTIES
+  AUTOMOC ON
+  RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+)
+add_test(NAME volition_pending_open_index_test COMMAND volition_pending_open_index_test)
+set_tests_properties(volition_pending_open_index_test PROPERTIES
+  ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+)
+
+# Phase A: tri-state open semantics, title timing, and not-found:/io:/closed: prefixes.
+add_executable(volition_document_open_result_test
+  document_open_result_test.cpp
+  ../clients/text/text_document_view.hpp
+)
+target_include_directories(volition_document_open_result_test PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/../clients/text"
+)
+target_link_libraries(volition_document_open_result_test PRIVATE
+  volition_client_ui
+  Qt6::Widgets
+  Qt6::Test
+)
+set_target_properties(volition_document_open_result_test PROPERTIES
+  AUTOMOC ON
+  RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+)
+add_test(NAME volition_document_open_result_test COMMAND volition_document_open_result_test)
+set_tests_properties(volition_document_open_result_test PROPERTIES
+  ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+)
+
+# Both test exes sit in bin/ beside the deployed MPS/QTE/QFR/Qt runtime; only the
+# Qt6Test DLL (not deployed by windeployqt for the apps) and the offscreen platform
+# plugin (tests run headless) need copying beside them.
+if(WIN32)
+  set(_volition_offscreen_plugin "${Qt6_DIR}/../../../plugins/platforms/qoffscreen.dll")
+  foreach(_volition_test IN ITEMS volition_pending_open_index_test volition_document_open_result_test)
+    add_custom_command(TARGET ${_volition_test} POST_BUILD
+      COMMAND ${CMAKE_COMMAND} -E copy_if_different
+              $<TARGET_FILE:Qt6::Test>
+              $<TARGET_FILE_DIR:${_volition_test}>
+      COMMAND ${CMAKE_COMMAND} -E make_directory
+              $<TARGET_FILE_DIR:${_volition_test}>/platforms
+      COMMAND ${CMAKE_COMMAND} -E copy_if_different
+              "${_volition_offscreen_plugin}"
+              $<TARGET_FILE_DIR:${_volition_test}>/platforms/
+      COMMENT "Copy Qt6Test.dll + offscreen platform plugin beside ${_volition_test}"
+      VERBATIM
+    )
+  endforeach()
+endif()

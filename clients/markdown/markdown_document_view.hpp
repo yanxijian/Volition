@@ -19,7 +19,7 @@ namespace volition
 	public:
 		explicit MarkdownDocumentView(QWidget* parent = nullptr);
 
-		bool openPath(const QString& path) override;
+		OpenResult openPath(const QString& path, QString* error = nullptr) override;
 		bool save() override;
 		[[nodiscard]] bool isBlank() const override;
 
@@ -32,6 +32,9 @@ namespace volition
 		AsyncFileLoader* m_loader = nullptr;
 		QTimer* m_previewTimer = nullptr;
 		bool m_loading = false;
+		/// True only while a >= threshold (Pending) load is in flight; gates loadFinished.
+		bool m_pendingLoad = false;
+		QString m_lastLoadError;
 	};
 } // namespace volition
 

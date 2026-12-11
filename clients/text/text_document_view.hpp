@@ -139,17 +139,27 @@ namespace volition
 			connect(m_loader, &AsyncFileLoader::finished, this,
 					[this](const QString& path, const QByteArray& utf8Bytes, const QString& error)
 					{
-						if (!error.isEmpty())
+						const bool ok = error.isEmpty();
+						if (!ok)
 						{
 							// Never keep a previous filePath attached to an error
 							// page: Save would overwrite the old file with it.
 							setFilePath({});
+							m_lastLoadError = error;
 							m_editor->setPlainText(tr("Failed to open: %1").arg(error));
-							return;
 						}
-						m_editor->setPlainText(QString::fromUtf8(utf8Bytes));
-						setFilePath(path);
-						updateHighlighter(path);
+						else
+						{
+							m_lastLoadError.clear();
+							m_editor->setPlainText(QString::fromUtf8(utf8Bytes));
+							setFilePath(path);
+							updateHighlighter(path);
+						}
+						if (m_pendingLoad)
+						{
+							m_pendingLoad = false;
+							emit loadFinished(ok, ok ? QString() : QStringLiteral("io: ") + m_lastLoadError);
+						}
 					});
 		}
 
@@ -179,18 +189,37 @@ namespace volition
 			m_editor->setFocus(Qt::OtherFocusReason);
 		}
 
-		bool openPath(const QString& path) override
+		OpenResult openPath(const QString& path, QString* error = nullptr) override
 		{
 			if (!QFileInfo::exists(path))
 			{
-				return false;
+				if (error)
+				{
+					*error = QStringLiteral("not-found: ") + path;
+				}
+				return OpenResult::Failed;
 			}
-			// Detach the previous document before the async load: if this path
-			// fails, the error page must not be savable onto the old file.
+			// Detach the previous document before the load: if this path fails,
+			// the error page must not be savable onto the old file.
 			setFilePath({});
+			m_lastLoadError.clear();
+			m_pendingLoad = QFileInfo(path).size() >= AsyncFileLoader::kAsyncThresholdBytes;
 			m_editor->setPlainText(tr("Loading…"));
 			m_loader->start(path);
-			return true;
+			if (m_pendingLoad)
+			{
+				return OpenResult::Pending;
+			}
+			// Sub-threshold read completed synchronously inside start().
+			if (filePath() == path)
+			{
+				return OpenResult::Loaded;
+			}
+			if (error)
+			{
+				*error = QStringLiteral("io: ") + m_lastLoadError;
+			}
+			return OpenResult::Failed;
 		}
 
 		bool save() override
@@ -282,6 +311,9 @@ namespace volition
 		QLabel* m_findStatus = nullptr;
 		XmlSyntaxHighlighter* m_highlighter = nullptr;
 		AsyncFileLoader* m_loader = nullptr;
+		/// True only while a >= threshold (Pending) load is in flight; gates loadFinished.
+		bool m_pendingLoad = false;
+		QString m_lastLoadError;
 	};
 } // namespace volition
 

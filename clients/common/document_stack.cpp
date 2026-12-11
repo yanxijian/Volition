@@ -4,6 +4,7 @@
 #include <QFileInfo>
 #include <QLabel>
 #include <QMessageBox>
+#include <QPointer>
 #include <QTabBar>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -118,40 +119,81 @@ namespace volition
 		return view;
 	}
 
-	DocumentView* DocumentStack::openDocument(const QString& path)
+	OpenResult DocumentStack::openDocument(const QString& path, QString* error)
 	{
 		if (path.isEmpty() || !m_factory)
 		{
-			return nullptr;
+			if (error)
+			{
+				*error = QStringLiteral("io: empty path or no document factory");
+			}
+			return OpenResult::Failed;
 		}
 		DocumentView* target = dynamic_cast<DocumentView*>(currentWidget());
 		if (!target)
 		{
-			target = addNewDocument(QFileInfo(path).fileName());
+			// Neutral placeholder title (Document%1), never the filename: a failed
+			// or still-loading open must not publish the filename on the Host tab.
+			target = addNewDocument();
 		}
 		else if (multiDocumentUiEnabled() && !target->isBlank())
 		{
-			target = addNewDocument(QFileInfo(path).fileName());
+			target = addNewDocument();
 		}
 		if (!target)
 		{
-			return nullptr;
+			if (error)
+			{
+				*error = QStringLiteral("io: no document view");
+			}
+			return OpenResult::Failed;
 		}
-		if (!target->openPath(path))
-		{
-			QMessageBox::warning(this, QStringLiteral("Volition"), QStringLiteral("Failed to open:\n%1").arg(path));
-			return nullptr;
-		}
-		const QString name = QFileInfo(path).fileName();
-		target->setDocumentTitle(name);
+		QString loadError;
+		const OpenResult result = target->openPath(path, &loadError);
 		const int index = indexOf(target);
-		if (index >= 0)
+		if (result == OpenResult::Failed)
 		{
-			setTabText(index, name);
-			setCurrentIndex(index);
+			// Keep the prior/neutral tab text; do not publish the filename. The
+			// Host-bound open surfaces the failure; no Client-side dialog here.
+			if (error)
+			{
+				*error = loadError;
+			}
+			return OpenResult::Failed;
 		}
-		emit currentDocumentTitleChanged(name);
-		return target;
+		if (result == OpenResult::Loaded)
+		{
+			const QString name = QFileInfo(path).fileName();
+			target->setDocumentTitle(name);
+			if (index >= 0)
+			{
+				setTabText(index, name);
+				setCurrentIndex(index);
+			}
+			emit currentDocumentTitleChanged(name);
+			return OpenResult::Loaded;
+		}
+		// Pending: tab keeps its prior text; publish the filename only on success.
+		QPointer<DocumentView> guard(target);
+		connect(target, &DocumentView::loadFinished, this,
+				[this, guard, path](bool ok, const QString& err)
+				{
+					if (guard && ok)
+					{
+						const QString name = QFileInfo(path).fileName();
+						guard->setDocumentTitle(name);
+						const int idx = indexOf(guard);
+						if (idx >= 0)
+						{
+							setTabText(idx, name);
+							setCurrentIndex(idx);
+						}
+						emit currentDocumentTitleChanged(name);
+					}
+					emit documentLoadFinished(ok, err);
+				},
+				Qt::SingleShotConnection);
+		return OpenResult::Pending;
 	}
 
 	void DocumentStack::openDocumentWithDialog()
@@ -159,7 +201,13 @@ namespace volition
 		const QString path = QFileDialog::getOpenFileName(this, QStringLiteral("Open Document"), QString(), m_nameFilters);
 		if (!path.isEmpty())
 		{
-			openDocument(path);
+			// Client-local open: surface a Failed result here exactly once. The
+			// Host-driven open path warns from DocumentOpenService instead.
+			QString error;
+			if (openDocument(path, &error) == OpenResult::Failed)
+			{
+				QMessageBox::warning(this, QStringLiteral("Volition"), QStringLiteral("Failed to open:\n%1\n\n%2").arg(path, error));
+			}
 		}
 	}
 

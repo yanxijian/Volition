@@ -31,8 +31,11 @@ namespace volition
 		void setDocumentFactory(DocumentFactory factory);
 		void setNameFilters(QString filters);
 		DocumentView* addNewDocument(const QString& title = QString());
-		/// Open path into the current view (reuse blank when possible; create if empty).
-		DocumentView* openDocument(const QString& path);
+		/// Open path into the current view (reuse blank when possible; create if
+		/// empty). Returns the tri-state outcome; on Failed writes a stable error
+		/// prefix (not-found: / io:) to *error. The filename title is published only
+		/// for Loaded, or later via documentLoadFinished for a successful Pending.
+		OpenResult openDocument(const QString& path, QString* error = nullptr);
 		void openDocumentWithDialog();
 		bool saveCurrentDocument();
 		void showFindBar();
@@ -42,6 +45,9 @@ namespace volition
 		void documentCountChanged(int count);
 		/// Current document label for the Host tab (typically the filename).
 		void currentDocumentTitleChanged(const QString& title);
+		/// Emitted once for a Pending open when its async load finishes. Synchronous
+		/// Loaded / Failed never emit it. The Host-bound Invoke completes from this.
+		void documentLoadFinished(bool ok, const QString& error);
 
 	private:
 		DocumentFactory m_factory;

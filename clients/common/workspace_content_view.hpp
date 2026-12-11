@@ -5,6 +5,7 @@
 #include "document_stack.hpp"
 #include "workspace_window.hpp"
 
+#include <functional>
 #include <memory>
 
 namespace qfluentribbon
@@ -34,6 +35,13 @@ namespace volition
 		void activate() override;
 		void applyTheme(mps::theme::Scheme scheme) override;
 		bool openDocument(const QString& path) override;
+		/// Tri-state open for the Invoke handler (Phase A). Failed writes a stable
+		/// error prefix; Pending defers completion via the pending-open callback.
+		OpenResult openDocumentWithResult(const QString& path, QString* error = nullptr);
+		/// Set by the Invoke handler before a Pending open. Called with (ok, error)
+		/// on loadFinished, or (false, "closed: tab closed") if the view is destroyed
+		/// while still Pending. Cleared for synchronous Loaded / Failed.
+		void setPendingOpenCallback(std::function<void(bool, const QString&)> callback);
 		void showFindBar();
 
 	protected:
@@ -42,6 +50,8 @@ namespace volition
 		qtheme::Engine* m_engine = nullptr;
 		qfluentribbon::ThemeBridge* m_bridge = nullptr;
 		std::unique_ptr<WorkspaceWindow> m_window;
+		std::function<void(bool, const QString&)> m_pendingOpenCallback;
+		bool m_openPending = false;
 	};
 } // namespace volition
 

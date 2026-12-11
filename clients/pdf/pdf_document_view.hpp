@@ -18,7 +18,7 @@ namespace volition
 		explicit PdfDocumentView(QWidget* parent = nullptr);
 		~PdfDocumentView() override;
 
-		bool openPath(const QString& path) override;
+		OpenResult openPath(const QString& path, QString* error = nullptr) override;
 		[[nodiscard]] bool isBlank() const override;
 
 	private slots:

@@ -62,33 +62,62 @@ namespace volition
 				[this](const QString& path, const QByteArray& utf8Bytes, const QString& error)
 				{
 					m_loading = false;
-					if (!error.isEmpty())
+					const bool ok = error.isEmpty();
+					if (!ok)
 					{
 						setFilePath({});
+						m_lastLoadError = error;
 						m_editor->setPlainText(tr("Failed to open: %1").arg(error));
-						return;
 					}
-					m_editor->setPlainText(QString::fromUtf8(utf8Bytes));
-					setFilePath(path);
-					refreshPreviewNow();
+					else
+					{
+						m_lastLoadError.clear();
+						m_editor->setPlainText(QString::fromUtf8(utf8Bytes));
+						setFilePath(path);
+						refreshPreviewNow();
+					}
+					if (m_pendingLoad)
+					{
+						m_pendingLoad = false;
+						emit loadFinished(ok, ok ? QString() : QStringLiteral("io: ") + m_lastLoadError);
+					}
 				});
 
 		refreshPreviewNow();
 	}
 
-	bool MarkdownDocumentView::openPath(const QString& path)
+	OpenResult MarkdownDocumentView::openPath(const QString& path, QString* error)
 	{
 		if (!QFileInfo::exists(path))
 		{
-			return false;
+			if (error)
+			{
+				*error = QStringLiteral("not-found: ") + path;
+			}
+			return OpenResult::Failed;
 		}
 		setFilePath({});
+		m_lastLoadError.clear();
 		m_loading = true;
+		m_pendingLoad = QFileInfo(path).size() >= AsyncFileLoader::kAsyncThresholdBytes;
 		m_previewTimer->stop();
 		m_editor->setPlainText(tr("Loading…"));
 		m_preview->setHtml(QStringLiteral("<p>%1</p>").arg(tr("Loading…")));
 		m_loader->start(path);
-		return true;
+		if (m_pendingLoad)
+		{
+			return OpenResult::Pending;
+		}
+		// Sub-threshold read completed synchronously inside start().
+		if (filePath() == path)
+		{
+			return OpenResult::Loaded;
+		}
+		if (error)
+		{
+			*error = QStringLiteral("io: ") + m_lastLoadError;
+		}
+		return OpenResult::Failed;
 	}
 
 	bool MarkdownDocumentView::save()

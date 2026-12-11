@@ -25,6 +25,11 @@ namespace volition::host
 				{
 					flushPendingForApp(appName, tabId);
 				});
+		connect(m_app, &mps::host::ShellApp::clientLaunchFailed, this,
+				[this](const QString& appName, const QString& reason)
+				{
+					onClientLaunchFailed(appName, reason);
+				});
 	}
 
 	qint64 DocumentOpenService::findOpenTabForPath(const QString& absolutePath) const
@@ -33,17 +38,22 @@ namespace volition::host
 		{
 			return 0;
 		}
-		const auto it = m_pathToTab.constFind(absolutePath);
-		if (it == m_pathToTab.cend())
+		if (const auto it = m_pathToTab.constFind(absolutePath); it != m_pathToTab.cend())
 		{
-			return 0;
+			if (m_app->shellForTab(it.value()))
+			{
+				return it.value();
+			}
 		}
-		const qint64 tabId = it.value();
-		if (!m_app->shellForTab(tabId))
+		// In-flight load: activate the pending tab rather than launching a second one.
+		if (const auto pit = m_pendingPathToTab.constFind(absolutePath); pit != m_pendingPathToTab.cend())
 		{
-			return 0;
+			if (m_app->shellForTab(pit.value()))
+			{
+				return pit.value();
+			}
 		}
-		return tabId;
+		return 0;
 	}
 
 	void DocumentOpenService::forgetTab(qint64 tabId)
@@ -93,6 +103,7 @@ namespace volition::host
 							   if (!ok)
 							   {
 								   self->forgetTab(tabId);
+								   self->m_pendingPathToTab.remove(absolute);
 								   if (auto* shell = self->m_app->shellForTab(tabId))
 								   {
 									   QMessageBox::warning(shell, DocumentOpenService::tr("Volition"),
@@ -100,9 +111,29 @@ namespace volition::host
 								   }
 								   return;
 							   }
+							   self->m_pendingPathToTab.remove(absolute);
 							   self->rememberOpen(tabId, absolute);
 							   self->m_app->setTabTitle(tabId, QFileInfo(absolute).fileName());
 						   });
+	}
+
+	void DocumentOpenService::onClientLaunchFailed(const QString& appName, const QString& reason)
+	{
+		// A launch died before its first ContentView: drop this app's queued opens
+		// immediately and warn, rather than waiting for the 30 s backstop timer.
+		for (int i = 0; i < m_pending.size();)
+		{
+			if (m_pending[i].appName != appName)
+			{
+				++i;
+				continue;
+			}
+			const QString path = m_pending[i].path;
+			const QPointer<mps::host::ShellWindow> shell = m_pending[i].shell;
+			m_pending.removeAt(i);
+			QWidget* parent = shell ? static_cast<QWidget*>(shell.data()) : QApplication::activeWindow();
+			QMessageBox::warning(parent, tr("Volition"), tr("Failed to open:\n%1\n\n%2").arg(path, reason));
+		}
 	}
 
 	void DocumentOpenService::flushPendingForApp(const QString& appName, qint64 tabId)
@@ -145,6 +176,9 @@ namespace volition::host
 		}
 		const QString path = m_pending[pick].path;
 		m_pending.removeAt(pick);
+		// Bind the in-flight index before sending: a synchronous failure callback
+		// (e.g. no live session for the tab) must find and remove it.
+		m_pendingPathToTab.insert(path, tabId);
 		sendOpen(tabId, path);
 	}
 

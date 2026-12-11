@@ -1,6 +1,6 @@
 # Volition — 多类型文档阅读编辑器（早期产品方案）
 
-> **状态**：早期草案（决议已钉，实现未开）  
+> **状态**：早期草案（决议已钉；骨架已落地，左右栏仍是占位，虚拟滚动与 PDF 离 UI 线程未做）  
 > **日期**：2026-07-28（修订 2026-08-07：独立 markdown + 薄 exe/DLL）  
 > **定位**：产品方向与进程拆分备忘，**不是**实现规格；实现细节以 MultiProcessShell（MPS）仓库文档为准。  
 > **依赖框架**：[MultiProcessShell](https://github.com/yanxijian/MultiProcessShell)（壳托管 + 原生窗嵌入 + Protobuf IPC）  

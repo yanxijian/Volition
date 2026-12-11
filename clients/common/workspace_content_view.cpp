@@ -44,7 +44,18 @@ namespace volition
 						 });
 	}
 
-	WorkspaceContentView::~WorkspaceContentView() = default;
+	WorkspaceContentView::~WorkspaceContentView()
+	{
+		// A Pending open whose view is destroyed (tab closed) must fail the deferred
+		// Invoke immediately, before the view is gone — not via the 30 s backstop.
+		if (m_openPending && m_pendingOpenCallback)
+		{
+			m_openPending = false;
+			auto callback = std::move(m_pendingOpenCallback);
+			m_pendingOpenCallback = nullptr;
+			callback(false, QStringLiteral("closed: tab closed"));
+		}
+	}
 
 	QWidget* WorkspaceContentView::widget()
 	{
@@ -61,6 +72,26 @@ namespace volition
 		if (m_window)
 		{
 			m_window->realizeChrome();
+			if (DocumentStack* stack = m_window->documentStack())
+			{
+				// Complete the deferred Invoke when a Pending load finishes. The
+				// receiver context is m_window so the connection dies with the view.
+				QObject::connect(stack, &DocumentStack::documentLoadFinished, m_window.get(),
+								 [this](bool ok, const QString& error)
+								 {
+									 if (!m_openPending)
+									 {
+										 return;
+									 }
+									 m_openPending = false;
+									 auto callback = std::move(m_pendingOpenCallback);
+									 m_pendingOpenCallback = nullptr;
+									 if (callback)
+									 {
+										 callback(ok, error);
+									 }
+								 });
+			}
 			if (m_window->ribbonBar())
 			{
 				m_window->ribbonBar()->polishFromStore();
@@ -137,11 +168,33 @@ namespace volition
 
 	bool WorkspaceContentView::openDocument(const QString& path)
 	{
+		// Non-Invoke convenience override: started (Loaded/Pending) counts as true.
+		// The Invoke handler must use openDocumentWithResult instead.
+		return openDocumentWithResult(path) != OpenResult::Failed;
+	}
+
+	OpenResult WorkspaceContentView::openDocumentWithResult(const QString& path, QString* error)
+	{
 		if (!m_window || !m_window->documentStack())
 		{
-			return false;
+			if (error)
+			{
+				*error = QStringLiteral("io: no document stack");
+			}
+			return OpenResult::Failed;
 		}
-		return m_window->documentStack()->openDocument(path) != nullptr;
+		const OpenResult result = m_window->documentStack()->openDocument(path, error);
+		m_openPending = result == OpenResult::Pending;
+		if (!m_openPending)
+		{
+			m_pendingOpenCallback = nullptr;
+		}
+		return result;
+	}
+
+	void WorkspaceContentView::setPendingOpenCallback(std::function<void(bool, const QString&)> callback)
+	{
+		m_pendingOpenCallback = std::move(callback);
 	}
 
 	void WorkspaceContentView::showFindBar()

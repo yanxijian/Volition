@@ -18,6 +18,9 @@ namespace volition::host
 	class DocumentOpenService final : public QObject
 	{
 		Q_OBJECT
+		// Unit test verifies the in-flight index lifecycle without launching a
+		// Client process (no MPS public seam creates a tab without QProcess).
+		friend class PendingOpenIndexTest;
 	public:
 		explicit DocumentOpenService(mps::host::ShellApp* app, LibraryStore* library = nullptr, QObject* parent = nullptr);
 
@@ -39,6 +42,7 @@ namespace volition::host
 
 		void flushPendingForApp(const QString& appName, qint64 tabId);
 		void sendOpen(qint64 tabId, const QString& path);
+		void onClientLaunchFailed(const QString& appName, const QString& reason);
 		[[nodiscard]] qint64 findOpenTabForPath(const QString& absolutePath) const;
 		void rememberOpen(qint64 tabId, const QString& absolutePath);
 		void forgetTab(qint64 tabId);
@@ -48,6 +52,11 @@ namespace volition::host
 		QVector<Pending> m_pending;
 		QHash<QString, qint64> m_pathToTab;
 		QHash<qint64, QString> m_tabToPath;
+		/// In-flight opens: path → tab whose load Invoke is still pending. Written
+		/// when flushPendingForApp binds a tab; moved to m_pathToTab on ack success;
+		/// removed on failure / timeout / clientLaunchFailed. A second open of the
+		/// same path during the load window activates this tab instead of relaunching.
+		QHash<QString, qint64> m_pendingPathToTab;
 	};
 } // namespace volition::host
 
