@@ -7,10 +7,9 @@
 // Run explicitly: volition_follow_system_check.exe (offscreen). Settings are isolated
 // to this exe's own config/ dir.
 #include "app_settings.hpp"
-#include "theme_service.hpp"
-
 #include "qtheme/engine.hpp"
 #include "qtheme/types.hpp"
+#include "theme_service.hpp"
 
 #include <QApplication>
 #include <QByteArray>
@@ -61,7 +60,11 @@ int main(int argc, char** argv)
 	volition::host::ThemeService theme;
 	theme.start(&app);
 	QVector<QByteArray> bytes;
-	theme.setResolvedBroadcaster([&bytes](mps::theme::Scheme scheme) { bytes.push_back(mps::theme::toParams(scheme)); });
+	theme.setResolvedBroadcaster(
+		[&bytes](mps::theme::Scheme scheme)
+		{
+			bytes.push_back(mps::theme::toParams(scheme));
+		});
 	theme.enableFollowSystem();
 
 	auto step = [&](bool hcOn)

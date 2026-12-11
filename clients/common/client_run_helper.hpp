@@ -78,8 +78,8 @@ namespace volition
 				(void)engine.setColorScheme(toQthemeColorScheme(scheme), /*force=*/true);
 			});
 		client.setInvokeHandler(
-			[&client](mps::client::ContentView* view, const QString& method, const QByteArray& params,
-					  QByteArray* payload, QString* error) -> bool
+			[&client](mps::client::ContentView* view, const QString& method, const QByteArray& params, QByteArray* payload,
+					  QString* error) -> bool
 			{
 				if (method == QLatin1String("volition.show_find"))
 				{
@@ -118,8 +118,7 @@ namespace volition
 				workspace->setPendingOpenCallback(
 					[&client, correlationId](bool ok, const QString& loadError)
 					{
-						client.completeDeferredInvoke(correlationId, ok,
-													  ok ? QByteArrayLiteral("ok") : QByteArray{},
+						client.completeDeferredInvoke(correlationId, ok, ok ? QByteArrayLiteral("ok") : QByteArray{},
 													  ok ? QString() : loadError);
 					});
 				QString loadError;

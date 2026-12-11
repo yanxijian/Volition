@@ -32,8 +32,15 @@ namespace volition::host
 		// emits packChanged (colorScheme() stays System). Listen to both signals and
 		// broadcast the resolved value; never re-apply or persist it on the Host.
 		connect(m_engine.get(), &qtheme::Engine::packChanged, this,
-				[this](const QString&, const QString&) { broadcastResolved(); });
-		connect(m_engine.get(), &qtheme::Engine::colorSchemeChanged, this, [this]() { broadcastResolved(); });
+				[this](const QString&, const QString&)
+				{
+					broadcastResolved();
+				});
+		connect(m_engine.get(), &qtheme::Engine::colorSchemeChanged, this,
+				[this]()
+				{
+					broadcastResolved();
+				});
 	}
 
 	void ThemeService::setResolvedBroadcaster(std::function<void(mps::theme::Scheme)> broadcaster)

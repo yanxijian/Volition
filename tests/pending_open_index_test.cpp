@@ -1,9 +1,8 @@
 ﻿// Phase A: in-flight open index lifecycle. No QProcess is started — the launch
 // failure path uses an empty Client exe (ShellApp emits clientLaunchFailed without
 // creating a process), and the sendOpen failure path uses a tab with no live shell.
-#include "document_open_service.hpp"
-
 #include "client_kind.hpp"
+#include "document_open_service.hpp"
 #include "shell_app.hpp"
 #include "shell_window.hpp"
 
@@ -68,7 +67,10 @@ namespace volition::host
 
 			int failures = 0;
 			QObject::connect(&app, &mps::host::ShellApp::clientLaunchFailed, &app,
-							 [&failures](const QString&, const QString&) { ++failures; });
+							 [&failures](const QString&, const QString&)
+							 {
+								 ++failures;
+							 });
 
 			svc.openPath(shell, path);
 			QCOMPARE(failures, 1);

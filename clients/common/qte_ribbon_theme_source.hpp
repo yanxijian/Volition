@@ -27,10 +27,26 @@ namespace volition
 			{
 				return;
 			}
-			connect(m_engine, &qtheme::Engine::packChanged, this, [this]() { emit themeChanged(); });
-			connect(m_engine, &qtheme::Engine::accentChanged, this, [this]() { emit themeChanged(); });
-			connect(m_engine, &qtheme::Engine::colorSchemeChanged, this, [this]() { emit themeChanged(); });
-			connect(m_engine, &qtheme::Engine::dpiScaleChanged, this, [this]() { emit themeChanged(); });
+			connect(m_engine, &qtheme::Engine::packChanged, this,
+					[this]()
+					{
+						emit themeChanged();
+					});
+			connect(m_engine, &qtheme::Engine::accentChanged, this,
+					[this]()
+					{
+						emit themeChanged();
+					});
+			connect(m_engine, &qtheme::Engine::colorSchemeChanged, this,
+					[this]()
+					{
+						emit themeChanged();
+					});
+			connect(m_engine, &qtheme::Engine::dpiScaleChanged, this,
+					[this]()
+					{
+						emit themeChanged();
+					});
 		}
 
 		[[nodiscard]] qfluentribbon::RibbonThemeSnapshot snapshot() const override

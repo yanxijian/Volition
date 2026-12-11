@@ -175,24 +175,25 @@ namespace volition
 		}
 		// Pending: tab keeps its prior text; publish the filename only on success.
 		QPointer<DocumentView> guard(target);
-		connect(target, &DocumentView::loadFinished, this,
-				[this, guard, path](bool ok, const QString& err)
+		connect(
+			target, &DocumentView::loadFinished, this,
+			[this, guard, path](bool ok, const QString& err)
+			{
+				if (guard && ok)
 				{
-					if (guard && ok)
+					const QString name = QFileInfo(path).fileName();
+					guard->setDocumentTitle(name);
+					const int idx = indexOf(guard);
+					if (idx >= 0)
 					{
-						const QString name = QFileInfo(path).fileName();
-						guard->setDocumentTitle(name);
-						const int idx = indexOf(guard);
-						if (idx >= 0)
-						{
-							setTabText(idx, name);
-							setCurrentIndex(idx);
-						}
-						emit currentDocumentTitleChanged(name);
+						setTabText(idx, name);
+						setCurrentIndex(idx);
 					}
-					emit documentLoadFinished(ok, err);
-				},
-				Qt::SingleShotConnection);
+					emit currentDocumentTitleChanged(name);
+				}
+				emit documentLoadFinished(ok, err);
+			},
+			Qt::SingleShotConnection);
 		return OpenResult::Pending;
 	}
 

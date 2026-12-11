@@ -21,6 +21,7 @@ namespace volition::host
 		// Unit test verifies the in-flight index lifecycle without launching a
 		// Client process (no MPS public seam creates a tab without QProcess).
 		friend class PendingOpenIndexTest;
+
 	public:
 		explicit DocumentOpenService(mps::host::ShellApp* app, LibraryStore* library = nullptr, QObject* parent = nullptr);
 

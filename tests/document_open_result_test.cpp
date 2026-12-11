@@ -1,12 +1,11 @@
 ﻿// Phase A: tri-state open semantics, title publication timing, and the stable
 // error prefixes (not-found: / io: / closed:). No QProcess and no Host involved.
 #include "document_stack.hpp"
-#include "text_document_view.hpp"
-#include "workspace_content_view.hpp"
-
 #include "qfluentribbon/theme_bridge.hpp"
 #include "qtheme/api.hpp"
 #include "qtheme/engine.hpp"
+#include "text_document_view.hpp"
+#include "workspace_content_view.hpp"
 
 #include <QApplication>
 #include <QFile>
@@ -66,7 +65,12 @@ private slots:
 	{
 		volition::DocumentStack stack;
 		StubView* stub = nullptr;
-		stack.setDocumentFactory([&stub](QWidget* parent) { stub = new StubView(parent); return stub; });
+		stack.setDocumentFactory(
+			[&stub](QWidget* parent)
+			{
+				stub = new StubView(parent);
+				return stub;
+			});
 		stack.addNewDocument(); // neutral Document1
 		stub->next = volition::OpenResult::Failed;
 		stub->nextError = QStringLiteral("io: boom");
@@ -85,7 +89,12 @@ private slots:
 	{
 		volition::DocumentStack stack;
 		StubView* stub = nullptr;
-		stack.setDocumentFactory([&stub](QWidget* parent) { stub = new StubView(parent); return stub; });
+		stack.setDocumentFactory(
+			[&stub](QWidget* parent)
+			{
+				stub = new StubView(parent);
+				return stub;
+			});
 		stack.addNewDocument();
 		stub->next = volition::OpenResult::Loaded;
 
@@ -101,7 +110,12 @@ private slots:
 	{
 		volition::DocumentStack stack;
 		StubView* stub = nullptr;
-		stack.setDocumentFactory([&stub](QWidget* parent) { stub = new StubView(parent); return stub; });
+		stack.setDocumentFactory(
+			[&stub](QWidget* parent)
+			{
+				stub = new StubView(parent);
+				return stub;
+			});
 		stack.addNewDocument();
 		stub->next = volition::OpenResult::Pending;
 
@@ -123,7 +137,12 @@ private slots:
 	{
 		volition::DocumentStack stack;
 		StubView* stub = nullptr;
-		stack.setDocumentFactory([&stub](QWidget* parent) { stub = new StubView(parent); return stub; });
+		stack.setDocumentFactory(
+			[&stub](QWidget* parent)
+			{
+				stub = new StubView(parent);
+				return stub;
+			});
 		stack.addNewDocument();
 		stub->next = volition::OpenResult::Pending;
 
@@ -174,7 +193,11 @@ private slots:
 		qfluentribbon::ThemeBridge bridge;
 
 		StubView* stub = nullptr;
-		auto factory = [&stub](QWidget* parent) { stub = new StubView(parent); return stub; };
+		auto factory = [&stub](QWidget* parent)
+		{
+			stub = new StubView(parent);
+			return stub;
+		};
 		auto* view = new volition::WorkspaceContentView(1, QStringLiteral("t"), &engine, &bridge, factory);
 		view->realizeChrome();
 		QVERIFY(stub);
@@ -182,7 +205,12 @@ private slots:
 
 		QString captured;
 		bool called = false;
-		view->setPendingOpenCallback([&called, &captured](bool ok, const QString& err) { called = true; captured = err; });
+		view->setPendingOpenCallback(
+			[&called, &captured](bool ok, const QString& err)
+			{
+				called = true;
+				captured = err;
+			});
 		QCOMPARE(view->openDocumentWithResult(QStringLiteral("C:/x/big.txt")), volition::OpenResult::Pending);
 
 		delete view; // tab closed while Pending
