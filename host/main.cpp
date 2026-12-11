@@ -66,13 +66,20 @@ int main(int argc, char* argv[])
 	volition::host::LibraryStore library;
 	volition::host::DocumentOpenService openService(&shellApp, &library);
 	shellApp.setHomeContentFactory(
-		[&shellApp, &openService, &library, &language](mps::host::ShellWindow* shell) -> QWidget*
+		[&shellApp, &openService, &library, &language, &theme](mps::host::ShellWindow* shell) -> QWidget*
 		{
-			return new volition::host::HomeContent(&shellApp, shell, &openService, &library, &language);
+			return new volition::host::HomeContent(&shellApp, shell, &openService, &library, &language, &theme);
 		});
 	QObject::connect(&shellApp, &mps::host::ShellApp::schemeChanged, &theme,
 					 [&theme](mps::theme::Scheme scheme, mps::host::ThemeOrigin origin)
 					 {
+						 // SystemResolved only pushes the resolved value to Clients. The
+						 // Host Engine stays in System; nothing is re-applied or persisted.
+						 // This early-return must precede the unconditional applyScheme.
+						 if (origin == mps::host::ThemeOrigin::SystemResolved)
+						 {
+							 return;
+						 }
 						 theme.applyScheme(scheme);
 						 if (origin != mps::host::ThemeOrigin::Startup)
 						 {
@@ -80,6 +87,11 @@ int main(int argc, char* argv[])
 						 }
 					 });
 	shellApp.setScheme(theme.scheme(), mps::host::ThemeOrigin::Startup);
+	theme.setResolvedBroadcaster(
+		[&shellApp](mps::theme::Scheme resolved)
+		{
+			shellApp.setScheme(resolved, mps::host::ThemeOrigin::SystemResolved);
+		});
 	mps::host::ShellWindow* shell = shellApp.createShell();
 	if (shell)
 	{

@@ -45,8 +45,6 @@ namespace volition
 		void showFindBar();
 
 	protected:
-		void syncRibbonTokens();
-
 		qtheme::Engine* m_engine = nullptr;
 		qfluentribbon::ThemeBridge* m_bridge = nullptr;
 		std::unique_ptr<WorkspaceWindow> m_window;

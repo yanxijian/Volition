@@ -14,6 +14,8 @@ add_library(volition_client_ui STATIC
   workspace_window.hpp
   workspace_content_view.cpp
   workspace_content_view.hpp
+  qte_ribbon_theme_source.hpp
+  theme_scheme_map.hpp
   client_run_helper.hpp
   volition_client_export.hpp
   volition_client_loader.hpp

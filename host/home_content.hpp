@@ -20,6 +20,7 @@ namespace volition::host
 	class DocumentOpenService;
 	class LanguageService;
 	class LibraryStore;
+	class ThemeService;
 
 	/// Host Home: Open / Recent / Favorites / common dirs + search / theme / settings.
 	class HomeContent final : public QWidget
@@ -27,7 +28,7 @@ namespace volition::host
 		Q_OBJECT
 	public:
 		HomeContent(mps::host::ShellApp* app, mps::host::ShellWindow* shell, DocumentOpenService* openService, LibraryStore* library,
-					LanguageService* language, QWidget* parent = nullptr);
+					LanguageService* language, ThemeService* theme, QWidget* parent = nullptr);
 
 	protected:
 		void changeEvent(QEvent* event) override;
@@ -58,11 +59,13 @@ namespace volition::host
 		DocumentOpenService* m_openService = nullptr;
 		LibraryStore* m_library = nullptr;
 		LanguageService* m_language = nullptr;
+		ThemeService* m_theme = nullptr;
 
 		QLabel* m_brand = nullptr;
 		QLineEdit* m_search = nullptr;
 		QPushButton* m_newBtn = nullptr;
 		QPushButton* m_themeBtn = nullptr;
+		QPushButton* m_followSystemBtn = nullptr;
 		QPushButton* m_settingsBtn = nullptr;
 		QPushButton* m_openBtn = nullptr;
 		QPushButton* m_recentBtn = nullptr;

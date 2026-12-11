@@ -28,6 +28,65 @@ namespace volition::host
 		qtheme::api::bind(m_engine.get());
 		qtheme::Engine::setDefault(m_engine.get());
 		applyScheme(loadPersistedOrDefault());
+		// In System mode the OS high-contrast toggle only swaps currentPack() and
+		// emits packChanged (colorScheme() stays System). Listen to both signals and
+		// broadcast the resolved value; never re-apply or persist it on the Host.
+		connect(m_engine.get(), &qtheme::Engine::packChanged, this,
+				[this](const QString&, const QString&) { broadcastResolved(); });
+		connect(m_engine.get(), &qtheme::Engine::colorSchemeChanged, this, [this]() { broadcastResolved(); });
+	}
+
+	void ThemeService::setResolvedBroadcaster(std::function<void(mps::theme::Scheme)> broadcaster)
+	{
+		m_broadcaster = std::move(broadcaster);
+		// Entering with a persisted "system" must push the resolved value once even
+		// if the pack did not just change.
+		broadcastResolved();
+	}
+
+	bool ThemeService::followSystem() const
+	{
+		return m_engine && m_engine->colorScheme() == qtheme::ColorScheme::System;
+	}
+
+	void ThemeService::enableFollowSystem()
+	{
+		if (!m_engine)
+		{
+			return;
+		}
+		persist(mps::theme::Scheme::System);
+		(void)m_engine->setColorScheme(qtheme::ColorScheme::System, /*force=*/true);
+		broadcastResolved();
+	}
+
+	void ThemeService::broadcastResolved()
+	{
+		if (!m_broadcaster || !m_engine || m_engine->colorScheme() != qtheme::ColorScheme::System)
+		{
+			return;
+		}
+		// Resolve from currentPack(), not the enum (which stays System). Unknown pack
+		// ids are neither broadcast nor downgraded to Light.
+		const QString pack = m_engine->currentPack();
+		mps::theme::Scheme resolved;
+		if (pack == QLatin1String(qtheme::kPackFluentHc))
+		{
+			resolved = mps::theme::Scheme::HighContrast;
+		}
+		else if (pack == QLatin1String(qtheme::kPackFluentDark))
+		{
+			resolved = mps::theme::Scheme::Dark;
+		}
+		else if (pack == QLatin1String(qtheme::kPackFluentLight))
+		{
+			resolved = mps::theme::Scheme::Light;
+		}
+		else
+		{
+			return;
+		}
+		m_broadcaster(resolved);
 	}
 
 	mps::theme::Scheme ThemeService::scheme() const

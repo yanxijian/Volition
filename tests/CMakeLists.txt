@@ -59,6 +59,44 @@ set_tests_properties(volition_document_open_result_test PROPERTIES
   ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
 )
 
+# Phase B3 manual-gate harness: toggles the real OS high-contrast flag (restored on
+# exit). Built into an isolated dir with its own config/; deliberately NOT registered
+# with add_test so the default ctest suite never toggles machine-wide high contrast.
+add_executable(volition_follow_system_check
+  follow_system_hc_check.cpp
+  ../host/theme_service.cpp
+)
+target_include_directories(volition_follow_system_check PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/../host"
+  "${CMAKE_CURRENT_SOURCE_DIR}/../../MultiProcessShell/src/host"
+  "${CMAKE_CURRENT_SOURCE_DIR}/../../MultiProcessShell/src/ipc_qt"
+)
+target_link_libraries(volition_follow_system_check PRIVATE
+  ${VOLITION_QTE_TARGET}
+  Qt6::Widgets
+)
+set_target_properties(volition_follow_system_check PROPERTIES
+  AUTOMOC ON
+  RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/hc_check"
+)
+if(WIN32)
+  foreach(_hc_lib IN ITEMS ${VOLITION_QTE_TARGET} Qt6::Core Qt6::Gui Qt6::Widgets)
+    add_custom_command(TARGET volition_follow_system_check POST_BUILD
+      COMMAND ${CMAKE_COMMAND} -E copy_if_different
+              $<TARGET_FILE:${_hc_lib}>
+              $<TARGET_FILE_DIR:volition_follow_system_check>
+      VERBATIM
+    )
+  endforeach()
+  add_custom_command(TARGET volition_follow_system_check POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:volition_follow_system_check>/platforms
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${Qt6_DIR}/../../../plugins/platforms/qoffscreen.dll"
+            $<TARGET_FILE_DIR:volition_follow_system_check>/platforms/
+    VERBATIM
+  )
+endif()
+
 # Both test exes sit in bin/ beside the deployed MPS/QTE/QFR/Qt runtime; only the
 # Qt6Test DLL (not deployed by windeployqt for the apps) and the offscreen platform
 # plugin (tests run headless) need copying beside them.

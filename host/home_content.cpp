@@ -9,6 +9,7 @@
 #include "shell_window.hpp"
 #include "theme_origin.hpp"
 #include "theme_scheme.hpp"
+#include "theme_service.hpp"
 
 #include <QAbstractItemView>
 #include <QApplication>
@@ -119,13 +120,14 @@ namespace volition::host
 	} // namespace
 
 	HomeContent::HomeContent(mps::host::ShellApp* app, mps::host::ShellWindow* shell, DocumentOpenService* openService,
-							 LibraryStore* library, LanguageService* language, QWidget* parent)
+							 LibraryStore* library, LanguageService* language, ThemeService* theme, QWidget* parent)
 		: QWidget(parent)
 		, m_app(app)
 		, m_shell(shell)
 		, m_openService(openService)
 		, m_library(library)
 		, m_language(language)
+		, m_theme(theme)
 	{
 		buildUi();
 		selectNav(PaneMode::Recent);
@@ -175,6 +177,12 @@ namespace volition::host
 		}
 		const bool dark = m_app->scheme() == mps::theme::Scheme::Dark;
 		m_themeBtn->setText(dark ? tr("Light") : tr("Dark"));
+		if (m_followSystemBtn && m_theme)
+		{
+			const bool following = m_theme->followSystem();
+			m_followSystemBtn->setChecked(following);
+			m_followSystemBtn->setText(following ? tr("Following System") : tr("Follow System"));
+		}
 	}
 
 	void HomeContent::buildUi()
@@ -225,6 +233,8 @@ namespace volition::host
 		m_newBtn->setMenu(newMenu);
 
 		m_themeBtn = new QPushButton(this);
+		m_followSystemBtn = new QPushButton(this);
+		m_followSystemBtn->setCheckable(true);
 		m_settingsBtn = new QPushButton(this);
 
 		if (m_app)
@@ -247,6 +257,26 @@ namespace volition::host
 					m_app->setScheme(next, mps::host::ThemeOrigin::HostUi);
 					syncThemeLabel();
 				});
+		connect(m_followSystemBtn, &QPushButton::clicked, this,
+				[this]()
+				{
+					if (!m_app || !m_theme)
+					{
+						return;
+					}
+					if (m_followSystemBtn->isChecked())
+					{
+						// Host Engine enters System; resolved light/dark/hc is pushed to
+						// Clients and "system" is persisted (ThemeService handles both).
+						m_theme->enableFollowSystem();
+					}
+					else
+					{
+						// Leave follow-system: back to an explicit Light/Dark via HostUi.
+						m_app->setScheme(mps::theme::Scheme::Light, mps::host::ThemeOrigin::HostUi);
+					}
+					syncThemeLabel();
+				});
 		connect(m_settingsBtn, &QPushButton::clicked, this, &HomeContent::showSettingsDialog);
 		connect(m_search, &QLineEdit::textChanged, this, &HomeContent::refreshList);
 
@@ -254,6 +284,7 @@ namespace volition::host
 		top->addSpacing(16);
 		top->addWidget(m_search, 1);
 		top->addWidget(m_themeBtn);
+		top->addWidget(m_followSystemBtn);
 		top->addWidget(m_settingsBtn);
 		top->addWidget(m_newBtn);
 
