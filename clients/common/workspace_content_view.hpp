@@ -38,7 +38,6 @@ namespace volition
 		/// decision point WorkspaceWindow::queryCloseDocument() (prompting and
 		/// saving happen inside the product; MPS never interprets why).
 		[[nodiscard]] mps::client::CloseDecision queryClose() override;
-		bool openDocument(const QString& path) override;
 		/// Tri-state open for the Invoke handler (Phase A). Failed writes a stable
 		/// error prefix; Pending defers completion via the pending-open callback.
 		OpenResult openDocumentWithResult(const QString& path, QString* error = nullptr);

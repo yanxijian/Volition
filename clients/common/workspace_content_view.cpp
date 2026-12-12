@@ -143,13 +143,6 @@ namespace volition
 		return m_window ? m_window->queryCloseDocument() : mps::client::CloseDecision::Allow;
 	}
 
-	bool WorkspaceContentView::openDocument(const QString& path)
-	{
-		// Non-Invoke convenience override: started (Loaded/Pending) counts as true.
-		// The Invoke handler must use openDocumentWithResult instead.
-		return openDocumentWithResult(path) != OpenResult::Failed;
-	}
-
 	OpenResult WorkspaceContentView::openDocumentWithResult(const QString& path, QString* error)
 	{
 		if (!m_window || !m_window->documentStack())
