@@ -18,7 +18,8 @@ namespace volition
 	///   4  no recognizable entry point at all
 	///   5  versioned entry VolitionClientRunV1 missing but the legacy
 	///      unversioned VolitionClientRun present: exe/DLL version mismatch.
-	///      The DLL is NOT called and Qt is never entered.
+	///      The DLL is NOT called: no QApplication and no Qt event loop are
+	///      ever created (QtCore itself is already loaded by the thin exe).
 	///   >= anything else: the client's own exit code.
 	inline int loadAndRunClientLibrary(const QString& libraryBaseName, int argc, char** argv)
 	{
@@ -33,7 +34,8 @@ namespace volition
 		}
 		using RunFn = int (*)(int, char**);
 		// Phase 4 plugin startup gate: version is carried by the export NAME.
-		// A DLL without the V1 entry never runs and Qt is never entered.
+		// A DLL without the V1 entry never runs — no QApplication, no event
+		// loop (QtCore is already loaded by the thin exe itself).
 		const auto run = reinterpret_cast<RunFn>(GetProcAddress(mod, "VolitionClientRunV1"));
 		if (!run)
 		{

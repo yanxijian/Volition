@@ -1,6 +1,8 @@
 ﻿// Thin Client exe: LoadLibrary sibling DLL then VolitionClientRunV1.
-// Do not construct QApplication here — the business DLL owns the Qt app
-// (and on a version mismatch the DLL is never entered at all).
+// Do not construct QApplication here — the business DLL owns the Qt GUI
+// application. (QtCore itself is already loaded by this exe for QString /
+// QDir; the version gate guarantees no QApplication and no event loop are
+// ever created on a mismatch, not that QtCore stays unloaded.)
 #include "volition_client_loader.hpp"
 
 #include <QDir>

@@ -13,6 +13,38 @@ target_include_directories(volition_client_kind_test PRIVATE
 
 add_test(NAME volition_client_kind_test COMMAND volition_client_kind_test)
 
+# Phase 4 automated regression for the plugin startup gate: loader exit codes
+# 3/4/5 and the V1 entry pass-through, exercised against three stub DLLs.
+if(WIN32)
+  add_library(volition_stub_none SHARED loader_gate_stubs/stub_none.cpp)
+  set_target_properties(volition_stub_none PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+
+  add_library(volition_stub_legacy SHARED loader_gate_stubs/stub_legacy.cpp)
+  set_target_properties(volition_stub_legacy PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+
+  add_library(volition_stub_v1 SHARED loader_gate_stubs/stub_v1.cpp)
+  set_target_properties(volition_stub_v1 PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+
+  add_executable(volition_loader_gate_test
+    loader_gate_test.cpp
+  )
+  target_include_directories(volition_loader_gate_test PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../clients/common"
+  )
+  target_link_libraries(volition_loader_gate_test PRIVATE
+    Qt6::Core
+    Qt6::Test
+  )
+  set_target_properties(volition_loader_gate_test PROPERTIES
+    AUTOMOC ON
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+  )
+  add_test(NAME volition_loader_gate_test COMMAND volition_loader_gate_test)
+  set_tests_properties(volition_loader_gate_test PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+  )
+endif()
+
 # Phase A: in-flight open index lifecycle. Compiles the Host service sources directly
 # (DocumentOpenService lives in the volition_host exe, not a lib). No QProcess.
 add_executable(volition_pending_open_index_test
