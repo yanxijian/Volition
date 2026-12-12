@@ -10,8 +10,16 @@
 
 namespace volition
 {
-	/// Load sibling volition_<kind>.dll next to the thin exe and call VolitionClientRun.
-	/// Returns process exit code, or non-zero on load failure.
+	/// Load sibling volition_<kind>.dll next to the thin exe and call
+	/// VolitionClientRunV1. Exit codes (kept stable; 5 is the Phase 4
+	/// plugin-version gate):
+	///   2  non-Windows loader (TBD)
+	///   3  LoadLibrary failed
+	///   4  no recognizable entry point at all
+	///   5  versioned entry VolitionClientRunV1 missing but the legacy
+	///      unversioned VolitionClientRun present: exe/DLL version mismatch.
+	///      The DLL is NOT called and Qt is never entered.
+	///   >= anything else: the client's own exit code.
 	inline int loadAndRunClientLibrary(const QString& libraryBaseName, int argc, char** argv)
 	{
 #ifdef Q_OS_WIN
@@ -24,9 +32,18 @@ namespace volition
 			return 3;
 		}
 		using RunFn = int (*)(int, char**);
-		const auto run = reinterpret_cast<RunFn>(GetProcAddress(mod, "VolitionClientRun"));
+		// Phase 4 plugin startup gate: version is carried by the export NAME.
+		// A DLL without the V1 entry never runs and Qt is never entered.
+		const auto run = reinterpret_cast<RunFn>(GetProcAddress(mod, "VolitionClientRunV1"));
 		if (!run)
 		{
+			if (GetProcAddress(mod, "VolitionClientRun"))
+			{
+				fwprintf(stderr, L"[volition] %s exports legacy VolitionClientRun (no V1): exe/DLL version mismatch\n",
+						 reinterpret_cast<LPCWSTR>(dllName.utf16()));
+				FreeLibrary(mod);
+				return 5;
+			}
 			FreeLibrary(mod);
 			return 4;
 		}

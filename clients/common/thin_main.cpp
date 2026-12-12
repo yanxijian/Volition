@@ -1,5 +1,6 @@
-﻿// Thin Client exe: LoadLibrary sibling DLL then VolitionClientRun.
-// Do not construct QApplication here — the business DLL owns the Qt app.
+﻿// Thin Client exe: LoadLibrary sibling DLL then VolitionClientRunV1.
+// Do not construct QApplication here — the business DLL owns the Qt app
+// (and on a version mismatch the DLL is never entered at all).
 #include "volition_client_loader.hpp"
 
 #include <QDir>

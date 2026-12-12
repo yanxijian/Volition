@@ -12,7 +12,7 @@ namespace
 	}
 } // namespace
 
-extern "C" VOLITION_CLIENT_EXPORT int VolitionClientRun(int argc, char** argv)
+extern "C" VOLITION_CLIENT_EXPORT int VolitionClientRunV1(int argc, char** argv)
 {
 	return volition::runClientPlugin(argc, argv, QStringLiteral("text"), makeTextDocument,
 									 QStringLiteral("Text (*.txt *.xml *.json *.ini *.log *.csv);;All files (*.*)"));

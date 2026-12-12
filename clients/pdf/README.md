@@ -11,7 +11,7 @@ Volition **pdf** Client：`volition_pdf.exe` + `volition_pdf.dll`（与 text/mar
 
 | 目标 | 输出位置 | 说明 |
 |------|----------|------|
-| `volition_pdf` | `bin/` | 薄 exe → `VolitionClientRun` |
+| `volition_pdf` | `bin/` | 薄 exe → `VolitionClientRunV1` |
 | `volition_pdf_lib` | `bin/` | SHARED：Workspace + `PdfDocumentView`（进程内 pdfium） |
 | `volition_pdf_render` | `bin/render/` | 仅 `VOLITION_PDF_OOP_RENDER=ON` 时 |
 

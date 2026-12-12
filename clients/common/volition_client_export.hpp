@@ -23,8 +23,12 @@ extern "C"
 #endif
 
 	/// Entry point implemented by each volition_<kind> shared library.
-	/// Thin exe LoadLibrary + GetProcAddress("VolitionClientRun") then calls this.
-	VOLITION_CLIENT_EXPORT int VolitionClientRun(int argc, char** argv);
+	/// Phase 4: the export is versioned by NAME — the thin exe resolves
+	/// GetProcAddress("VolitionClientRunV1"). A version bump ships a new
+	/// suffix (V2, ...) and the exe keeps refusing older DLLs with a
+	/// dedicated exit code BEFORE entering Qt. Thin exes and client DLLs
+	/// must be updated together (same commit).
+	VOLITION_CLIENT_EXPORT int VolitionClientRunV1(int argc, char** argv);
 
 #ifdef __cplusplus
 } // extern "C"

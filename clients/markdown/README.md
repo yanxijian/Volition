@@ -12,7 +12,7 @@ Volition **markdown** Client：`volition_markdown.exe` + `volition_markdown.dll`
 
 | 目标 | 说明 |
 |------|------|
-| `volition_markdown` | 薄 exe → `LoadLibrary` → `VolitionClientRun` |
+| `volition_markdown` | 薄 exe → `LoadLibrary` → `VolitionClientRunV1` |
 | `volition_markdown_lib` | SHARED：`MarkdownContentView` → `WorkspaceWindow` → `MarkdownDocumentView` |
 
 导出约定见 [../common/](../common/)。产品边界见 [docs/zh/product-plan.md](../../docs/zh/product-plan.md)。
