@@ -18,7 +18,6 @@
 // is asserted as accept=false plus no SubWindowRemoved, the tab "closes" as
 // accept=true plus SubWindowRemoved + view destruction.
 #include "client_app.hpp"
-#include "content_view.hpp"
 #include "envelope_builder.hpp"
 #include "envelope_channel.hpp"
 #include "qfluentribbon/theme_bridge.hpp"
