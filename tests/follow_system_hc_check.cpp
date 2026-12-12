@@ -67,20 +67,31 @@ int main(int argc, char** argv)
 		});
 	theme.enableFollowSystem();
 
-	auto step = [&](bool hcOn)
+	auto step = [&](bool hcOn) -> bool
 	{
 		setOsHighContrast(hcOn);
 		// Same re-resolution the OS appearance hook performs in System mode.
-		theme.engine()->setColorScheme(qtheme::ColorScheme::System, /*force=*/true);
+		// Phase 2a: setColorScheme returns Error — a failed switch fails the check.
+		const qtheme::Error err = theme.engine()->setColorScheme(qtheme::ColorScheme::System, /*force=*/true);
+		if (err != qtheme::Error::None)
+		{
+			qWarning("follow-system check: System re-resolve failed with error %d", static_cast<int>(err));
+			return false;
+		}
 		app.processEvents();
+		return true;
 	};
 
 	// Normalize to a known start (HC off) so each toggle changes the pack.
-	step(false);
+	if (!step(false))
+	{
+		return 4;
+	}
 	bytes.clear();
-	step(true);	 // -> hc
-	step(false); // -> dark or light
-	step(true);	 // -> hc
+	if (!step(true) || !step(false) || !step(true))
+	{
+		return 4;
+	}
 
 	const QSettings settings = volition::host::makeAppSettings();
 	const QByteArray raw = settings.value(QStringLiteral("appearance/colorScheme")).toString().toUtf8();

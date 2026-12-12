@@ -63,7 +63,12 @@ namespace volition::host
 			return;
 		}
 		persist(mps::theme::Scheme::System);
-		(void)m_engine->setColorScheme(qtheme::ColorScheme::System, /*force=*/true);
+		// Phase 2a: setColorScheme returns Error — surface, never swallow.
+		const qtheme::Error err = m_engine->setColorScheme(qtheme::ColorScheme::System, /*force=*/true);
+		if (err != qtheme::Error::None)
+		{
+			qWarning("ThemeService: System switch failed with error %d", static_cast<int>(err));
+		}
 		broadcastResolved();
 	}
 
@@ -107,7 +112,12 @@ namespace volition::host
 		{
 			return;
 		}
-		(void)m_engine->setColorScheme(toColorScheme(scheme), /*force=*/true);
+		// Phase 2a: setColorScheme returns Error — surface, never swallow.
+		const qtheme::Error err = m_engine->setColorScheme(toColorScheme(scheme), /*force=*/true);
+		if (err != qtheme::Error::None)
+		{
+			qWarning("ThemeService: scheme switch failed with error %d", static_cast<int>(err));
+		}
 	}
 
 	mps::theme::Scheme ThemeService::loadPersistedOrDefault() const

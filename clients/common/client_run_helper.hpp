@@ -73,9 +73,13 @@ namespace volition
 		client.setAppearanceHandler(
 			[&engine](mps::theme::Scheme scheme)
 			{
-				// Full four-value mapping; the bound adapter refreshes ribbon tokens
-				// from the engine's appearance signals.
-				(void)engine.setColorScheme(toQthemeColorScheme(scheme), /*force=*/true);
+				// Full four-value mapping; the bound adapter refreshes ribbon tokens.
+				// Phase 2a: setColorScheme returns Error — surface, never swallow.
+				const qtheme::Error err = engine.setColorScheme(toQthemeColorScheme(scheme), /*force=*/true);
+				if (err != qtheme::Error::None)
+				{
+					qWarning("appearance: scheme switch failed with error %d", static_cast<int>(err));
+				}
 			});
 		client.setInvokeHandler(
 			[&client](mps::client::ContentView* view, const QString& method, const QByteArray& params, QByteArray* payload,
