@@ -150,20 +150,25 @@ namespace volition
 			connect(m_loader, &AsyncFileLoader::finished, this,
 					[this](const QString& path, const QByteArray& utf8Bytes, const QString& error)
 					{
-						const bool ok = error.isEmpty();
+						// Phase 1c: detect invalid UTF-8 instead of letting
+						// fromUtf8 replace it silently; it maps onto the
+						// existing "io:" failure prefix.
+						bool utf8Ok = true;
+						const QString text = decodeUtf8Strict(utf8Bytes, &utf8Ok);
+						const bool ok = error.isEmpty() && utf8Ok;
 						m_programmaticText = true;
 						if (!ok)
 						{
 							// Never keep a previous filePath attached to an error
 							// page: Save would overwrite the old file with it.
 							setFilePath({});
-							m_lastLoadError = error;
-							m_editor->setPlainText(tr("Failed to open: %1").arg(error));
+							m_lastLoadError = error.isEmpty() ? QStringLiteral("invalid UTF-8") : error;
+							m_editor->setPlainText(tr("Failed to open: %1").arg(m_lastLoadError));
 						}
 						else
 						{
 							m_lastLoadError.clear();
-							m_editor->setPlainText(QString::fromUtf8(utf8Bytes));
+							m_editor->setPlainText(text);
 							setFilePath(path);
 							updateHighlighter(path);
 						}

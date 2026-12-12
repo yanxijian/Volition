@@ -1,11 +1,29 @@
 ﻿#ifndef __VOLITION_CLIENT_DOCUMENT_VIEW_H__
 #define __VOLITION_CLIENT_DOCUMENT_VIEW_H__
 
+#include <QByteArray>
 #include <QString>
+#include <QStringConverter>
 #include <QWidget>
 
 namespace volition
 {
+	/// Strict UTF-8 decode for view-side loads (Phase 1c). QString::fromUtf8
+	/// silently replaces invalid sequences with U+FFFD; this helper reports
+	/// them instead so the caller can fail the open with the existing "io:"
+	/// prefix. No encoding detection, no transcoding — invalid input is a
+	/// failure, not a different-codepage document.
+	[[nodiscard]] inline QString decodeUtf8Strict(const QByteArray& utf8Bytes, bool* ok)
+	{
+		QStringDecoder decoder(QStringConverter::Utf8);
+		const QString text = decoder.decode(utf8Bytes);
+		if (ok)
+		{
+			*ok = !decoder.hasError();
+		}
+		return text;
+	}
+
 	/// Tri-state load outcome (Volition-internal; never crosses the MPS boundary).
 	/// Failed: known failure (missing file, or a sub-threshold read error).
 	/// Loaded: content is already in the view (PDF, or a sub-threshold success).

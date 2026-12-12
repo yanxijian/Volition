@@ -255,6 +255,74 @@ private slots:
 		QCOMPARE(view.queryClose(), mps::client::CloseDecision::Allow);
 	}
 
+	// Phase 1c: invalid UTF-8 fails the open (io: prefix) instead of loading a
+	// "successful" document with replacement characters. Sub-threshold file:
+	// synchronous Failed.
+	void invalidUtf8SmallFileFailsSynchronously()
+	{
+		QTemporaryDir dir;
+		QVERIFY(dir.isValid());
+		const QString path = dir.filePath(QStringLiteral("bad-small.txt"));
+		QFile f(path);
+		QVERIFY(f.open(QIODevice::WriteOnly));
+		// "ok text " + 0xC3 0x28 (invalid 2-byte sequence start) + " tail"
+		f.write(QByteArrayLiteral("ok text \xC3\x28 tail"));
+		f.close();
+
+		volition::TextDocumentView view;
+		QString error;
+		QCOMPARE(view.openPath(path, &error), volition::OpenResult::Failed);
+		QVERIFY(error.startsWith(QStringLiteral("io:")));
+		QVERIFY(error.contains(QStringLiteral("invalid UTF-8"), Qt::CaseInsensitive));
+		// The failed open must not keep a path attached (Save would clobber it).
+		QVERIFY(view.filePath().isEmpty());
+	}
+
+	// Phase 1c: same for a >= threshold file — the async Pending load finishes
+	// as a failure with the io: prefix, never as a replaced-character success.
+	void invalidUtf8LargeFileFailsPendingLoad()
+	{
+		QTemporaryDir dir;
+		QVERIFY(dir.isValid());
+		const QString path = dir.filePath(QStringLiteral("bad-big.txt"));
+		QFile f(path);
+		QVERIFY(f.open(QIODevice::WriteOnly));
+		const QByteArray filler(600 * 1024, 'x');
+		f.write(filler);
+		f.write(QByteArrayLiteral(" \xC3\x28 "));
+		f.close();
+
+		volition::TextDocumentView view;
+		QSignalSpy loadSpy(&view, &volition::DocumentView::loadFinished);
+		QString error;
+		QCOMPARE(view.openPath(path, &error), volition::OpenResult::Pending);
+		QTRY_VERIFY_WITH_TIMEOUT(loadSpy.count() >= 1, 5000);
+		QCOMPARE(loadSpy.at(0).at(0).toBool(), false);
+		const QString loadError = loadSpy.at(0).at(1).toString();
+		QVERIFY(loadError.startsWith(QStringLiteral("io:")));
+		QVERIFY(loadError.contains(QStringLiteral("invalid UTF-8"), Qt::CaseInsensitive));
+		QVERIFY(view.filePath().isEmpty());
+	}
+
+	// Phase 1c: valid multi-byte UTF-8 still loads fine (the strict decoder
+	// must not reject legitimate content).
+	void validUtf8MultibyteStillLoads()
+	{
+		QTemporaryDir dir;
+		QVERIFY(dir.isValid());
+		const QString path = dir.filePath(QStringLiteral("good.txt"));
+		QFile f(path);
+		QVERIFY(f.open(QIODevice::WriteOnly));
+		f.write(QByteArrayLiteral("caf\xc3\xa9 \xe4\xb8\xad\xe6\x96\x87 \xf0\x9f\x98\x80"));
+		f.close();
+
+		volition::TextDocumentView view;
+		QString error;
+		QCOMPARE(view.openPath(path, &error), volition::OpenResult::Loaded);
+		QCOMPARE(view.editor()->toPlainText(), QStringLiteral("café 中文 😀"));
+		QVERIFY(view.filePath() == path);
+	}
+
 	// Destroying a WorkspaceContentView while an open is Pending fails the deferred
 	// Invoke with the stable "closed: tab closed" message.
 	void closingPendingViewFailsWithClosedPrefix()
