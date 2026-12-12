@@ -45,6 +45,20 @@ function(volition_copy_runtime_deps target_name)
       endif()
     endforeach()
   endif()
+  # A prebuilt protobuf prefix is imported in MPS's directory scope, so its
+  # imported targets are not visible from this parent directory. Copy the
+  # installed runtime set by path instead; it includes protobuf, utf8_range
+  # and AbseilPin's DLLs.
+  if(MPS_PROTOBUF_PREFIX AND NOT MPS_PROTOBUF_PREFIX STREQUAL "")
+    file(GLOB _volition_pb_prefix_dlls "${MPS_PROTOBUF_PREFIX}/bin/*.dll")
+    foreach(_dll IN LISTS _volition_pb_prefix_dlls)
+      list(APPEND _cmds
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                "${_dll}"
+                $<TARGET_FILE_DIR:${target_name}>
+      )
+    endforeach()
+  endif()
 
   if(_cmds)
     # Braces: POST_BUILD on ${target_name} alone never fires when only a
