@@ -59,6 +59,33 @@ set_tests_properties(volition_document_open_result_test PROPERTIES
   ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
 )
 
+# Phase 1b manual-acceptance harness: the four close-flow scenarios from the
+# execution plan (Cancel / Discard / Save / failure-then-Deny) driven through
+# the real product stack including the real modal QMessageBox (answers are
+# simulated by clicking the actual dialog buttons), plus a reentry probe. Run
+# explicitly with: ctest -R volition_close_flow_check
+add_executable(volition_close_flow_check
+  close_flow_check.cpp
+  ../clients/text/text_document_view.hpp
+)
+target_include_directories(volition_close_flow_check PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/../clients/text"
+)
+target_link_libraries(volition_close_flow_check PRIVATE
+  volition_client_ui
+  Qt6::Widgets
+  Qt6::Test
+)
+set_target_properties(volition_close_flow_check PROPERTIES
+  AUTOMOC ON
+  RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+)
+add_test(NAME volition_close_flow_check COMMAND volition_close_flow_check)
+set_tests_properties(volition_close_flow_check PROPERTIES
+  ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+  TIMEOUT 60
+)
+
 # Phase B3 manual-gate harness: toggles the real OS high-contrast flag (restored on
 # exit). Built into an isolated dir with its own config/; deliberately NOT registered
 # with add_test so the default ctest suite never toggles machine-wide high contrast.
@@ -102,7 +129,7 @@ endif()
 # plugin (tests run headless) need copying beside them.
 if(WIN32)
   set(_volition_offscreen_plugin "${Qt6_DIR}/../../../plugins/platforms/qoffscreen.dll")
-  foreach(_volition_test IN ITEMS volition_pending_open_index_test volition_document_open_result_test)
+  foreach(_volition_test IN ITEMS volition_pending_open_index_test volition_document_open_result_test volition_close_flow_check)
     add_custom_command(TARGET ${_volition_test} POST_BUILD
       COMMAND ${CMAKE_COMMAND} -E copy_if_different
               $<TARGET_FILE:Qt6::Test>
