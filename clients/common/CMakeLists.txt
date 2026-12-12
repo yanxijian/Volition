@@ -14,7 +14,6 @@ add_library(volition_client_ui STATIC
   workspace_window.hpp
   workspace_content_view.cpp
   workspace_content_view.hpp
-  qte_ribbon_theme_source.hpp
   theme_scheme_map.hpp
   client_run_helper.hpp
   volition_client_export.hpp
@@ -30,6 +29,7 @@ target_link_libraries(volition_client_ui
   PUBLIC
     mps::client
     ${VOLITION_QFR_TARGET}
+    ${VOLITION_QFR_QTE_TARGET}
     ${VOLITION_QTE_TARGET}
     Qt6::Widgets
 )

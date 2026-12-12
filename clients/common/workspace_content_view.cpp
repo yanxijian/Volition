@@ -123,7 +123,7 @@ namespace volition
 			return;
 		}
 		// Full four-value mapping (identical to the appearance handler). The bound
-		// QteRibbonThemeSource refreshes ribbon tokens from the engine's appearance
+		// QteThemeSource refreshes ribbon tokens from the engine's appearance
 		// signals; this view no longer hand-picks the 7 palette colors.
 		// Phase 2a: setColorScheme returns Error — surface, never swallow.
 		const qtheme::Error err = m_engine->setColorScheme(toQthemeColorScheme(scheme), /*force=*/true);

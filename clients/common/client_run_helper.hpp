@@ -3,8 +3,8 @@
 
 #include "client_app.hpp"
 #include "document_stack.hpp"
+#include "qfluentribbon/qte_theme_source.hpp"
 #include "qfluentribbon/theme_bridge.hpp"
-#include "qte_ribbon_theme_source.hpp"
 #include "qtheme/api.hpp"
 #include "qtheme/engine.hpp"
 #include "qtheme/types.hpp"
@@ -50,7 +50,7 @@ namespace volition
 		qtheme::Engine::setDefault(&engine);
 		// QTE is the single source of truth: the adapter snapshots it into the
 		// bridge. No hand-copied palette; the core ribbon library never links QTE.
-		QteRibbonThemeSource themeSource(&engine);
+		qfluentribbon::QteThemeSource themeSource(&engine);
 		qfluentribbon::ThemeBridge bridge;
 		bridge.bind(&themeSource);
 
