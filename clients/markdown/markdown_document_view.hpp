@@ -20,7 +20,11 @@ namespace volition
 		explicit MarkdownDocumentView(QWidget* parent = nullptr);
 
 		OpenResult openPath(const QString& path, QString* error = nullptr) override;
-		bool save() override;
+		SaveResult save() override;
+		[[nodiscard]] bool isModified() const override
+		{
+			return m_modified;
+		}
 		[[nodiscard]] bool isBlank() const override;
 
 	private:
@@ -34,6 +38,10 @@ namespace volition
 		bool m_loading = false;
 		/// True only while a >= threshold (Pending) load is in flight; gates loadFinished.
 		bool m_pendingLoad = false;
+		/// Phase 1b dirty flag: set by user edits only, cleared by save / load.
+		bool m_modified = false;
+		/// Guards programmatic setPlainText against the textChanged dirty path.
+		bool m_programmaticText = false;
 		QString m_lastLoadError;
 	};
 } // namespace volition

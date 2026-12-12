@@ -37,7 +37,10 @@ namespace volition
 		/// for Loaded, or later via documentLoadFinished for a successful Pending.
 		OpenResult openDocument(const QString& path, QString* error = nullptr);
 		void openDocumentWithDialog();
-		bool saveCurrentDocument();
+		/// Save the current document (Phase 1b). NoPath: no current view (or an
+		/// unnamed document) — nothing was written. IoError already surfaced a
+		/// warning box here; Ok clears the view's modified flag.
+		SaveResult saveCurrentDocument();
 		void showFindBar();
 		void activateCurrentDocument();
 

@@ -132,6 +132,12 @@ namespace volition
 		}
 	}
 
+	mps::client::CloseDecision WorkspaceContentView::queryClose()
+	{
+		// A missing window can't have unsaved content: default Allow semantics.
+		return m_window ? m_window->queryCloseDocument() : mps::client::CloseDecision::Allow;
+	}
+
 	bool WorkspaceContentView::openDocument(const QString& path)
 	{
 		// Non-Invoke convenience override: started (Loaded/Pending) counts as true.

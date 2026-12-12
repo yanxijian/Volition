@@ -3,6 +3,8 @@
 #include "qfluentribbon/qfluentribbon.hpp"
 
 #include <QAction>
+#include <QCloseEvent>
+#include <QMessageBox>
 #include <QStyle>
 #include <QTabBar>
 #include <QTimer>
@@ -59,6 +61,41 @@ namespace volition
 		{
 			documentStack()->setNameFilters(m_nameFilters);
 		}
+	}
+
+	mps::client::CloseDecision WorkspaceWindow::queryCloseDocument()
+	{
+		DocumentStack* stack = documentStack();
+		auto* view = stack ? dynamic_cast<DocumentView*>(stack->currentWidget()) : nullptr;
+		if (!view || !view->isModified())
+		{
+			// Nothing unsaved: close without asking (also the missing-view case,
+			// which must never become a rejection).
+			return mps::client::CloseDecision::Allow;
+		}
+		const auto choice = QMessageBox::question(this, QStringLiteral("Volition"), QStringLiteral("Save changes before closing?"),
+												  QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
+		if (choice == QMessageBox::Cancel)
+		{
+			return mps::client::CloseDecision::Deny;
+		}
+		if (choice == QMessageBox::Discard)
+		{
+			return mps::client::CloseDecision::Allow;
+		}
+		// Save path: saveCurrentDocument() already surfaced the failure box
+		// (write error / unnamed document). Failure of any kind keeps the tab.
+		return stack->saveCurrentDocument() == SaveResult::Ok ? mps::client::CloseDecision::Allow : mps::client::CloseDecision::Deny;
+	}
+
+	void WorkspaceWindow::closeEvent(QCloseEvent* event)
+	{
+		if (queryCloseDocument() == mps::client::CloseDecision::Deny)
+		{
+			event->ignore();
+			return;
+		}
+		qfluentribbon::RibbonWindow::closeEvent(event);
 	}
 
 	bool WorkspaceWindow::nativeEvent(const QByteArray& eventType, void* message, qintptr* result)

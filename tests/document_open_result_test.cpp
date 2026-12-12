@@ -183,6 +183,78 @@ private slots:
 		QCOMPARE(loadSpy.at(0).at(0).toBool(), true);
 	}
 
+	// Phase 1b: an unnamed document never reports a successful save.
+	void unnamedSaveReturnsNoPath()
+	{
+		volition::TextDocumentView view;
+		view.editor()->setPlainText(QStringLiteral("unsaved content"));
+		QVERIFY(view.isModified());
+		QCOMPARE(view.save(), volition::SaveResult::NoPath);
+		// A failed save must not clear the dirty flag.
+		QVERIFY(view.isModified());
+	}
+
+	// Phase 1b: dirty flag lifecycle — set by an edit, cleared by a successful
+	// save (and the bytes actually land in the file).
+	void saveClearsModifiedFlagAndWritesBytes()
+	{
+		QTemporaryDir dir;
+		QVERIFY(dir.isValid());
+		const QString path = makeFile(dir, QStringLiteral("save.txt"), 8);
+
+		volition::TextDocumentView view;
+		QString error;
+		QCOMPARE(view.openPath(path, &error), volition::OpenResult::Loaded);
+		QVERIFY(!view.isModified());
+
+		view.editor()->appendPlainText(QStringLiteral(" edited"));
+		QVERIFY(view.isModified());
+		QCOMPARE(view.save(), volition::SaveResult::Ok);
+		QVERIFY(!view.isModified());
+
+		QFile check(path);
+		// QIODevice::Text on read: save() wrote through QIODevice::Text (LF -> CRLF).
+		QVERIFY(check.open(QIODevice::ReadOnly | QIODevice::Text));
+		QCOMPARE(QString::fromUtf8(check.readAll()), QStringLiteral("xxxxxxxx\n edited"));
+	}
+
+	// Phase 1b: a known write failure is IoError (and keeps the dirty flag).
+	void saveFailureIsIoErrorAndKeepsDirty()
+	{
+		QTemporaryDir dir;
+		QVERIFY(dir.isValid());
+		const QString path = makeFile(dir, QStringLiteral("locked.txt"), 8);
+
+		volition::TextDocumentView view;
+		QString error;
+		QCOMPARE(view.openPath(path, &error), volition::OpenResult::Loaded);
+		view.editor()->appendPlainText(QStringLiteral(" more"));
+		QVERIFY(view.isModified());
+
+		QVERIFY(QFile::setPermissions(path, QFile::ReadOwner));
+		QCOMPARE(view.save(), volition::SaveResult::IoError);
+		QVERIFY(view.isModified());
+		QVERIFY(QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner));
+	}
+
+	// Phase 1b: unmodified content closes without prompting — queryClose()
+	// (the Host QueryCloseSubWindow gate) answers Allow.
+	void queryCloseAllowsUnmodifiedDocument()
+	{
+		qtheme::Engine engine;
+		engine.apply(qApp);
+		qtheme::api::bind(&engine);
+		qfluentribbon::ThemeBridge bridge;
+
+		auto factory = [](QWidget* parent)
+		{
+			return new StubView(parent);
+		};
+		volition::WorkspaceContentView view(1, QStringLiteral("t"), &engine, &bridge, factory);
+		view.realizeChrome();
+		QCOMPARE(view.queryClose(), mps::client::CloseDecision::Allow);
+	}
+
 	// Destroying a WorkspaceContentView while an open is Pending fails the deferred
 	// Invoke with the stable "closed: tab closed" message.
 	void closingPendingViewFailsWithClosedPrefix()

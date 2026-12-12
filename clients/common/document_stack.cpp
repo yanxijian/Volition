@@ -212,19 +212,28 @@ namespace volition
 		}
 	}
 
-	bool DocumentStack::saveCurrentDocument()
+	SaveResult DocumentStack::saveCurrentDocument()
 	{
 		auto* view = dynamic_cast<DocumentView*>(currentWidget());
 		if (!view)
 		{
-			return false;
+			// No current document: nothing to write, nothing to warn about.
+			return SaveResult::NoPath;
 		}
-		if (!view->save())
+		const SaveResult result = view->save();
+		switch (result)
 		{
+		case SaveResult::NoPath:
+			QMessageBox::warning(this, QStringLiteral("Volition"), QStringLiteral("Cannot save an unnamed document."));
+			break;
+		case SaveResult::IoError:
+			// Existing save-failure wording (Phase 1b kept it deliberately).
 			QMessageBox::warning(this, QStringLiteral("Volition"), QStringLiteral("Failed to save document."));
-			return false;
+			break;
+		case SaveResult::Ok:
+			break;
 		}
-		return true;
+		return result;
 	}
 
 	void DocumentStack::showFindBar()

@@ -87,6 +87,17 @@ namespace volition
 			m_editor->setTabStopDistance(m_editor->fontMetrics().horizontalAdvance(QLatin1Char(' ')) * 4);
 			m_editor->installEventFilter(this);
 			qApp->installEventFilter(this);
+			// Phase 1b dirty tracking: user edits only. Programmatic setPlainText
+			// (load content, "Loading…", error page) is wrapped with the guard
+			// below and never sets the flag.
+			connect(m_editor, &QPlainTextEdit::textChanged, this,
+					[this]()
+					{
+						if (!m_programmaticText)
+						{
+							m_modified = true;
+						}
+					});
 
 			auto* findBar = new QWidget(this);
 			m_findBar = findBar;
@@ -140,6 +151,7 @@ namespace volition
 					[this](const QString& path, const QByteArray& utf8Bytes, const QString& error)
 					{
 						const bool ok = error.isEmpty();
+						m_programmaticText = true;
 						if (!ok)
 						{
 							// Never keep a previous filePath attached to an error
@@ -155,6 +167,9 @@ namespace volition
 							setFilePath(path);
 							updateHighlighter(path);
 						}
+						m_programmaticText = false;
+						// Fresh content (or a fresh error page) is not a user edit.
+						m_modified = false;
 						if (m_pendingLoad)
 						{
 							m_pendingLoad = false;
@@ -204,7 +219,10 @@ namespace volition
 			setFilePath({});
 			m_lastLoadError.clear();
 			m_pendingLoad = QFileInfo(path).size() >= AsyncFileLoader::kAsyncThresholdBytes;
+			m_programmaticText = true;
 			m_editor->setPlainText(tr("Loading…"));
+			m_programmaticText = false;
+			m_modified = false;
 			m_loader->start(path);
 			if (m_pendingLoad)
 			{
@@ -222,19 +240,30 @@ namespace volition
 			return OpenResult::Failed;
 		}
 
-		bool save() override
+		SaveResult save() override
 		{
 			if (filePath().isEmpty())
 			{
-				return true;
+				// Unnamed document: never a successful save (Phase 1b).
+				return SaveResult::NoPath;
 			}
 			QFile file(filePath());
 			if (!file.open(QIODevice::WriteOnly | QIODevice::Text | QIODevice::Truncate))
 			{
-				return false;
+				return SaveResult::IoError;
 			}
 			const QByteArray bytes = m_editor->toPlainText().toUtf8();
-			return file.write(bytes) == bytes.size();
+			if (file.write(bytes) != bytes.size())
+			{
+				return SaveResult::IoError;
+			}
+			m_modified = false;
+			return SaveResult::Ok;
+		}
+
+		[[nodiscard]] bool isModified() const override
+		{
+			return m_modified;
 		}
 
 		[[nodiscard]] bool isBlank() const override
@@ -313,6 +342,10 @@ namespace volition
 		AsyncFileLoader* m_loader = nullptr;
 		/// True only while a >= threshold (Pending) load is in flight; gates loadFinished.
 		bool m_pendingLoad = false;
+		/// Phase 1b dirty flag: set by user edits only, cleared by save / load.
+		bool m_modified = false;
+		/// Guards programmatic setPlainText against the textChanged dirty path.
+		bool m_programmaticText = false;
 		QString m_lastLoadError;
 	};
 } // namespace volition

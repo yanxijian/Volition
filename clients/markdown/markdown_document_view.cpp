@@ -55,7 +55,17 @@ namespace volition
 		m_previewTimer->setInterval(280);
 		connect(m_previewTimer, &QTimer::timeout, this, &MarkdownDocumentView::refreshPreviewNow);
 
-		connect(m_editor, &QPlainTextEdit::textChanged, this, &MarkdownDocumentView::schedulePreviewRefresh);
+		// Phase 1b dirty tracking: user edits only (programmatic setPlainText is
+		// wrapped with the guard flag).
+		connect(m_editor, &QPlainTextEdit::textChanged, this,
+				[this]()
+				{
+					if (!m_programmaticText)
+					{
+						m_modified = true;
+					}
+					schedulePreviewRefresh();
+				});
 
 		m_loader = new AsyncFileLoader(this);
 		connect(m_loader, &AsyncFileLoader::finished, this,
@@ -63,6 +73,7 @@ namespace volition
 				{
 					m_loading = false;
 					const bool ok = error.isEmpty();
+					m_programmaticText = true;
 					if (!ok)
 					{
 						setFilePath({});
@@ -76,6 +87,9 @@ namespace volition
 						setFilePath(path);
 						refreshPreviewNow();
 					}
+					m_programmaticText = false;
+					// Fresh content (or a fresh error page) is not a user edit.
+					m_modified = false;
 					if (m_pendingLoad)
 					{
 						m_pendingLoad = false;
@@ -101,8 +115,11 @@ namespace volition
 		m_loading = true;
 		m_pendingLoad = QFileInfo(path).size() >= AsyncFileLoader::kAsyncThresholdBytes;
 		m_previewTimer->stop();
+		m_programmaticText = true;
 		m_editor->setPlainText(tr("Loading…"));
 		m_preview->setHtml(QStringLiteral("<p>%1</p>").arg(tr("Loading…")));
+		m_programmaticText = false;
+		m_modified = false;
 		m_loader->start(path);
 		if (m_pendingLoad)
 		{
@@ -120,19 +137,25 @@ namespace volition
 		return OpenResult::Failed;
 	}
 
-	bool MarkdownDocumentView::save()
+	SaveResult MarkdownDocumentView::save()
 	{
 		if (filePath().isEmpty())
 		{
-			return true;
+			// Unnamed document: never a successful save (Phase 1b).
+			return SaveResult::NoPath;
 		}
 		QFile file(filePath());
 		if (!file.open(QIODevice::WriteOnly | QIODevice::Text | QIODevice::Truncate))
 		{
-			return false;
+			return SaveResult::IoError;
 		}
 		const QByteArray bytes = m_editor->toPlainText().toUtf8();
-		return file.write(bytes) == bytes.size();
+		if (file.write(bytes) != bytes.size())
+		{
+			return SaveResult::IoError;
+		}
+		m_modified = false;
+		return SaveResult::Ok;
 	}
 
 	bool MarkdownDocumentView::isBlank() const

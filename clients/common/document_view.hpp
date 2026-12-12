@@ -17,6 +17,15 @@ namespace volition
 		Pending,
 	};
 
+	/// Save outcome (Phase 1b). NoPath: unnamed document — never reported as
+	/// success again; IoError: a known write failure. Ok clears isModified().
+	enum class SaveResult
+	{
+		Ok,
+		NoPath,
+		IoError,
+	};
+
 	/// One document surface in the Client center pane.
 	/// Intra-document sheets (workbook tabs, etc.) live inside a subclass.
 	class DocumentView : public QWidget
@@ -50,10 +59,19 @@ namespace volition
 			}
 			return OpenResult::Failed;
 		}
-		/// Persist current content if backed by a path. Default: no-op success.
-		virtual bool save()
+		/// Persist current content if backed by a path. Default: no-op success
+		/// (plain placeholder views). Subclasses with content must return
+		/// NoPath when filePath() is empty — an unnamed document is never a
+		/// successful save (Phase 1b).
+		virtual SaveResult save()
 		{
-			return true;
+			return SaveResult::Ok;
+		}
+		/// True when the view holds unsaved user edits (Phase 1b). Default
+		/// false; set on edit, cleared on a successful save and on a fresh load.
+		[[nodiscard]] virtual bool isModified() const
+		{
+			return false;
 		}
 		virtual void showFindBar()
 		{
