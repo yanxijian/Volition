@@ -133,7 +133,8 @@ jobs:
             -DVOLITION_PDF_OOP_RENDER=OFF ^
             -DVOLITION_REQUIRE_PDFIUM=OFF ^
             -DVOLITION_BUILD_TESTS=ON ^
-            -DFETCHCONTENT_UPDATES_DISCONNECTED=ON
+            -DFETCHCONTENT_UPDATES_DISCONNECTED=ON ^
+            -DVOLITION_STRICT_WARNINGS=ON
       - name: Build
         working-directory: Volition
         shell: cmd
