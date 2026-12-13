@@ -63,6 +63,48 @@ namespace volition
 		}
 	}
 
+	void WorkspaceWindow::requestOpenPath(const QString& path)
+	{
+		DocumentStack* stack = documentStack();
+		if (!stack || path.isEmpty())
+		{
+			return;
+		}
+		if (m_openPathHandler)
+		{
+			if (!m_openPathHandler(path))
+			{
+				QMessageBox::warning(this, QStringLiteral("Volition"), QStringLiteral("Host unavailable; cannot open a new document."));
+			}
+			return;
+		}
+		// Standalone fallback: no Host wiring. Guard the current document before
+		// replacing it. Do NOT reuse queryCloseDocument() — its Discard wording is
+		// about closing and returns Allow without clearing the buffer, so a failed
+		// open would look like the user already discarded their changes.
+		auto* view = dynamic_cast<DocumentView*>(stack->currentWidget());
+		if (view && view->isModified())
+		{
+			const auto choice = QMessageBox::question(this, QStringLiteral("Volition"), QStringLiteral("Replace unsaved changes?"),
+													  QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
+			if (choice == QMessageBox::Cancel)
+			{
+				return;
+			}
+			if (choice == QMessageBox::Save && stack->saveCurrentDocument() != SaveResult::Ok)
+			{
+				return;
+			}
+			// Discard falls through: openDocument replaces the content; a failure
+			// there leaves the prior (still-modified) content intact.
+		}
+		QString error;
+		if (stack->openDocument(path, &error) == OpenResult::Failed)
+		{
+			QMessageBox::warning(this, QStringLiteral("Volition"), QStringLiteral("Failed to open:\n%1\n\n%2").arg(path, error));
+		}
+	}
+
 	mps::client::CloseDecision WorkspaceWindow::queryCloseDocument()
 	{
 		DocumentStack* stack = documentStack();
@@ -223,9 +265,13 @@ namespace volition
 		connect(openDoc, &QAction::triggered, this,
 				[this]()
 				{
-					if (documentStack())
+					if (auto* stack = documentStack())
 					{
-						documentStack()->openDocumentWithDialog();
+						const QString path = stack->chooseOpenPath(this);
+						if (!path.isEmpty())
+						{
+							requestOpenPath(path);
+						}
 					}
 				});
 		connect(saveDoc, &QAction::triggered, this,

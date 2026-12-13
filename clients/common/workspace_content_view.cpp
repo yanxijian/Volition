@@ -174,4 +174,12 @@ namespace volition
 			m_window->documentStack()->showFindBar();
 		}
 	}
+
+	void WorkspaceContentView::setOpenPathHandler(std::function<bool(const QString&)> handler)
+	{
+		if (m_window)
+		{
+			m_window->setOpenPathHandler(std::move(handler));
+		}
+	}
 } // namespace volition

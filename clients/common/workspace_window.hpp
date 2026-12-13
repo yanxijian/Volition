@@ -9,6 +9,8 @@
 
 #include <QString>
 
+#include <functional>
+
 class QCloseEvent;
 
 namespace qfluentribbon
@@ -27,6 +29,19 @@ namespace volition
 						QWidget* parent = nullptr);
 
 		void setDocumentNameFilters(QString filters);
+
+		/// Handler for the Open action when a Host is driving the Client. Returns
+		/// false when the request could not be sent (the caller then surfaces
+		/// "Host unavailable"). When unset, Open falls back to a local open with
+		/// an unsaved-changes guard.
+		using OpenPathHandler = std::function<bool(const QString& path)>;
+		void setOpenPathHandler(OpenPathHandler handler)
+		{
+			m_openPathHandler = std::move(handler);
+		}
+		/// Route a chosen path: hand it to the Host handler when set, otherwise
+		/// open locally (guarding the current document's unsaved changes).
+		void requestOpenPath(const QString& path);
 
 		[[nodiscard]] qint64 tabId() const
 		{
@@ -71,6 +86,7 @@ namespace volition
 		qfluentribbon::ThemeBridge* m_pendingBridge = nullptr;
 		DocumentStack::DocumentFactory m_documentFactory;
 		QString m_nameFilters;
+		OpenPathHandler m_openPathHandler;
 		WorkspaceLayout* m_layout = nullptr;
 	};
 } // namespace volition

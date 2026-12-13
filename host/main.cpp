@@ -65,6 +65,15 @@ int main(int argc, char* argv[])
 
 	volition::host::LibraryStore library;
 	volition::host::DocumentOpenService openService(&shellApp, &library);
+	// Client → Host generic request: only volition.request_open. Path errors are
+	// handled here (empty / relative) so openPath only ever sees an absolute path;
+	// unsupported kind / missing file warnings stay inside DocumentOpenService.
+	shellApp.setClientRequestHandler(
+		[&openService](mps::host::ShellWindow* shell, qint64 /*sourceTabId*/, const QString& method, const QByteArray& params,
+					   QString* error) -> bool
+		{
+			return volition::host::handleClientOpenRequest(&openService, shell, method, params, error);
+		});
 	shellApp.setHomeContentFactory(
 		[&shellApp, &openService, &library, &language, &theme](mps::host::ShellWindow* shell) -> QWidget*
 		{

@@ -46,6 +46,9 @@ namespace volition
 		/// while still Pending. Cleared for synchronous Loaded / Failed.
 		void setPendingOpenCallback(std::function<void(bool, const QString&)> callback);
 		void showFindBar();
+		/// Open-path handler for the Host-driven Open action. Forwards to the
+		/// window; see WorkspaceWindow::setOpenPathHandler for the contract.
+		void setOpenPathHandler(std::function<bool(const QString&)> handler);
 
 	protected:
 		qtheme::Engine* m_engine = nullptr;

@@ -124,6 +124,30 @@ namespace volition::host
 			QVERIFY(svc.m_pendingPathToTab.isEmpty());
 		}
 
+		// Client → Host "volition.request_open" gate: only that method is
+		// recognized; empty and relative paths are rejected before openPath.
+		void handleClientOpenRequestIgnoresUnknownMethod()
+		{
+			QString error;
+			QVERIFY(!handleClientOpenRequest(nullptr, nullptr, QStringLiteral("product.other"), {}, &error));
+			QVERIFY(error.isEmpty());
+		}
+
+		void handleClientOpenRequestRejectsEmptyPath()
+		{
+			QString error;
+			QVERIFY(!handleClientOpenRequest(nullptr, nullptr, QStringLiteral("volition.request_open"), {}, &error));
+			QCOMPARE(error, QStringLiteral("empty path"));
+		}
+
+		void handleClientOpenRequestRejectsRelativePath()
+		{
+			QString error;
+			QVERIFY(!handleClientOpenRequest(nullptr, nullptr, QStringLiteral("volition.request_open"), QByteArrayLiteral("relative.txt"),
+											 &error));
+			QCOMPARE(error, QStringLiteral("path must be absolute"));
+		}
+
 	private:
 		QTimer* m_dismiss = nullptr;
 	};

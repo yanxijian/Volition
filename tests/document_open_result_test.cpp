@@ -25,8 +25,10 @@ namespace
 		}
 		volition::OpenResult next = volition::OpenResult::Loaded;
 		QString nextError;
+		QString lastOpenedPath;
 		volition::OpenResult openPath(const QString& path, QString* error) override
 		{
+			lastOpenedPath = path;
 			if (next == volition::OpenResult::Loaded)
 			{
 				setFilePath(path);
@@ -356,6 +358,67 @@ private slots:
 		delete view; // tab closed while Pending
 		QVERIFY(called);
 		QCOMPARE(captured, QStringLiteral("closed: tab closed"));
+	}
+
+	// Phase 4: Client Open routes through the Host handler when set, and never
+	// touches the local DocumentStack in that case.
+	void requestOpenPathCallsHandlerAndSkipsLocalOpen()
+	{
+		qtheme::Engine engine;
+		engine.apply(qApp);
+		qtheme::api::bind(&engine);
+		qfluentribbon::ThemeBridge bridge;
+
+		StubView* stub = nullptr;
+		auto factory = [&stub](QWidget* parent)
+		{
+			stub = new StubView(parent);
+			return stub;
+		};
+		volition::WorkspaceContentView view(1, QStringLiteral("t"), &engine, &bridge, factory);
+		view.realizeChrome();
+		QVERIFY(stub);
+
+		auto* win = dynamic_cast<volition::WorkspaceWindow*>(view.widget());
+		QVERIFY(win);
+
+		QString handledPath;
+		win->setOpenPathHandler(
+			[&handledPath](const QString& path) -> bool
+			{
+				handledPath = path;
+				return true;
+			});
+
+		win->requestOpenPath(QStringLiteral("C:/x/a.txt"));
+		QCOMPARE(handledPath, QStringLiteral("C:/x/a.txt"));
+		QVERIFY(stub->lastOpenedPath.isEmpty()); // local open never ran
+	}
+
+	// Without a Host handler, Open falls back to the local DocumentStack open.
+	void requestOpenPathFallsBackToLocalOpenWhenNoHandler()
+	{
+		qtheme::Engine engine;
+		engine.apply(qApp);
+		qtheme::api::bind(&engine);
+		qfluentribbon::ThemeBridge bridge;
+
+		StubView* stub = nullptr;
+		auto factory = [&stub](QWidget* parent)
+		{
+			stub = new StubView(parent);
+			return stub;
+		};
+		volition::WorkspaceContentView view(1, QStringLiteral("t"), &engine, &bridge, factory);
+		view.realizeChrome();
+		QVERIFY(stub);
+		stub->next = volition::OpenResult::Loaded;
+
+		auto* win = dynamic_cast<volition::WorkspaceWindow*>(view.widget());
+		QVERIFY(win);
+
+		win->requestOpenPath(QStringLiteral("C:/x/b.txt"));
+		QCOMPARE(stub->lastOpenedPath, QStringLiteral("C:/x/b.txt"));
 	}
 };
 

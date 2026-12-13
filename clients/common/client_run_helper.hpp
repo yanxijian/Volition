@@ -54,7 +54,13 @@ namespace volition
 		qfluentribbon::ThemeBridge bridge;
 		bridge.bind(&themeSource);
 
-		mps::client::ContentViewFactory factory = [&engine, &bridge, documentFactory, nameFilters](qint64 tabId, const QString& title)
+		// The Open-path handler must call ClientApp::requestHost, but the ClientApp
+		// is constructed with (and therefore after) the factory. Resolve through a
+		// pointer set after construction; the handler only runs once a view is
+		// interactive, which is strictly after that assignment.
+		mps::client::ClientApp* clientPtr = nullptr;
+		mps::client::ContentViewFactory factory =
+			[&engine, &bridge, documentFactory, nameFilters, &clientPtr](qint64 tabId, const QString& title)
 		{
 			auto view = std::make_unique<WorkspaceContentView>(tabId, title, &engine, &bridge, documentFactory);
 			if (!nameFilters.isEmpty())
@@ -64,10 +70,18 @@ namespace volition
 					win->setDocumentNameFilters(nameFilters);
 				}
 			}
+			// Host-driven Open: hand the path to the Host; the Host opens it on a
+			// new tab (same kind may reuse the session), leaving this document alone.
+			view->setOpenPathHandler(
+				[clientPtr, tabId](const QString& path) -> bool
+				{
+					return clientPtr && clientPtr->requestHost(QStringLiteral("volition.request_open"), path.toUtf8(), tabId);
+				});
 			return view;
 		};
 
 		mps::client::ClientApp client(parser.value(endpoint), parser.value(token), std::move(factory), !parser.isSet(noHeartbeat));
+		clientPtr = &client;
 		client.setAppName(appName);
 		client.setRequestNewContentViewMethod(QStringLiteral("volition.request_new_window"));
 		client.setAppearanceHandler(

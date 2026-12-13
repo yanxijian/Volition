@@ -259,4 +259,39 @@ namespace volition::host
 			openPath(shell, path);
 		}
 	}
+
+	bool handleClientOpenRequest(DocumentOpenService* openService, mps::host::ShellWindow* shell, const QString& method,
+								 const QByteArray& params, QString* error)
+	{
+		if (method != QLatin1String("volition.request_open"))
+		{
+			return false;
+		}
+		const QString path = QString::fromUtf8(params);
+		if (path.isEmpty())
+		{
+			if (error)
+			{
+				*error = QStringLiteral("empty path");
+			}
+			// false + error answers RpcError (returning true here would answer
+			// invoke_result("ok") and drop *error, hiding the invalid request).
+			return false;
+		}
+		if (!QFileInfo(path).isAbsolute())
+		{
+			// openPath resolves relative paths against the Host CWD; a Client
+			// cannot guarantee that, so reject non-absolute paths outright.
+			if (error)
+			{
+				*error = QStringLiteral("path must be absolute");
+			}
+			return false;
+		}
+		if (openService)
+		{
+			openService->openPath(shell, path);
+		}
+		return true;
+	}
 } // namespace volition::host

@@ -197,19 +197,9 @@ namespace volition
 		return OpenResult::Pending;
 	}
 
-	void DocumentStack::openDocumentWithDialog()
+	QString DocumentStack::chooseOpenPath(QWidget* parent)
 	{
-		const QString path = QFileDialog::getOpenFileName(this, QStringLiteral("Open Document"), QString(), m_nameFilters);
-		if (!path.isEmpty())
-		{
-			// Client-local open: surface a Failed result here exactly once. The
-			// Host-driven open path warns from DocumentOpenService instead.
-			QString error;
-			if (openDocument(path, &error) == OpenResult::Failed)
-			{
-				QMessageBox::warning(this, QStringLiteral("Volition"), QStringLiteral("Failed to open:\n%1\n\n%2").arg(path, error));
-			}
-		}
+		return QFileDialog::getOpenFileName(parent ? parent : this, QStringLiteral("Open Document"), QString(), m_nameFilters);
 	}
 
 	SaveResult DocumentStack::saveCurrentDocument()

@@ -36,7 +36,10 @@ namespace volition
 		/// prefix (not-found: / io:) to *error. The filename title is published only
 		/// for Loaded, or later via documentLoadFinished for a successful Pending.
 		OpenResult openDocument(const QString& path, QString* error = nullptr);
-		void openDocumentWithDialog();
+		/// Show the Open file dialog (this stack's name filters) and return the
+		/// chosen path, or an empty string. Does NOT open the document — the
+		/// caller decides whether to hand it to the Host or open it locally.
+		QString chooseOpenPath(QWidget* parent = nullptr);
 		/// Save the current document (Phase 1b). NoPath: no current view (or an
 		/// unnamed document) — nothing was written. IoError already surfaced a
 		/// warning box here; Ok clears the view's modified flag.

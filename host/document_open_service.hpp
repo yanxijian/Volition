@@ -59,6 +59,14 @@ namespace volition::host
 		/// same path during the load window activates this tab instead of relaunching.
 		QHash<QString, qint64> m_pendingPathToTab;
 	};
+
+	/// Client → Host "volition.request_open" gate: validates method/path and
+	/// forwards an absolute path to openPath. Returns true (invoke_result ok) for
+	/// a valid absolute path; false + *error (RpcError) for an empty or relative
+	/// path; false with empty *error (ERROR_UNIMPLEMENTED) for other methods.
+	/// Testable without a live DocumentOpenService for the invalid cases.
+	[[nodiscard]] bool handleClientOpenRequest(DocumentOpenService* openService, mps::host::ShellWindow* shell, const QString& method,
+											   const QByteArray& params, QString* error);
 } // namespace volition::host
 
 #endif // __VOLITION_HOST_DOCUMENT_OPEN_SERVICE_H__
