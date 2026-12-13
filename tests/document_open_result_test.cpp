@@ -348,7 +348,7 @@ private slots:
 		QString captured;
 		bool called = false;
 		view->setPendingOpenCallback(
-			[&called, &captured](bool ok, const QString& err)
+			[&called, &captured](bool, const QString& err)
 			{
 				called = true;
 				captured = err;

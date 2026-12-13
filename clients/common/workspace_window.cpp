@@ -228,11 +228,18 @@ namespace volition
 		auto* ribbon = ribbonBar();
 		auto* home = ribbon->addTab(tr("Home"));
 		auto* view = ribbon->addTab(tr("View"));
+#ifdef _MSC_VER
+#pragma warning(push)
+#pragma warning(disable : 4996) // tabBar(): KeyTip prefix still lives in tabData
+#endif
 		if (QTabBar* tabs = ribbon->tabBar())
 		{
 			tabs->setTabData(0, QStringLiteral("H"));
 			tabs->setTabData(1, QStringLiteral("V"));
 		}
+#ifdef _MSC_VER
+#pragma warning(pop)
+#endif
 
 		auto* newWindow = makeAction(this, QStringLiteral("window.new"), tr("New Window"), QStyle::SP_FileDialogNewFolder,
 									 tr("New Host workspace tab (CreateSubWindow)."));

@@ -310,7 +310,7 @@ namespace
 		/// setup failure; callers assert).
 		[[nodiscard]] volition::TextDocumentView* makeTextTab(qint64 tabId)
 		{
-			hostChannel->send(makeCreateSubWindow(tabId, QStringLiteral("Tab %1").arg(tabId)));
+			(void)hostChannel->send(makeCreateSubWindow(tabId, QStringLiteral("Tab %1").arg(tabId)));
 			if (!waitUntil(
 					[this]
 					{
@@ -330,7 +330,7 @@ namespace
 
 		void queryClose(qint64 tabId)
 		{
-			hostChannel->send(makeQueryClose(tabId));
+			(void)hostChannel->send(makeQueryClose(tabId));
 		}
 	};
 } // namespace

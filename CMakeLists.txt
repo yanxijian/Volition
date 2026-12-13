@@ -83,6 +83,21 @@ if(VOLITION_BUILD_TESTS)
   add_subdirectory(tests)
 endif()
 
+# Opt-in strict build: /permissive- + /W4 on Volition's own targets only. Qt is
+# SYSTEM; embedded MPS already marks protobuf SYSTEM; md4c/pdfium are third-party.
+option(VOLITION_STRICT_WARNINGS "Apply /permissive- /W4 to Volition targets" OFF)
+if(VOLITION_STRICT_WARNINGS AND MSVC)
+  foreach(_vol_tgt
+      volition_client_ui volition_text_lib volition_markdown_lib volition_pdf_lib
+      volition_host volition_pdf_render
+      volition_client_kind_test volition_loader_gate_test volition_pending_open_index_test
+      volition_document_open_result_test volition_close_flow_check volition_follow_system_check)
+    if(TARGET ${_vol_tgt})
+      target_compile_options(${_vol_tgt} PRIVATE /permissive- /W4 /WX)
+    endif()
+  endforeach()
+endif()
+
 # Stage thin exes + business DLLs beside host. Runtime DLLs are copied by
 # volition_copy_runtime_deps (custom target DEPENDS the DLL targets, not POST_BUILD on the exe).
 set(_volition_stage_cmds
