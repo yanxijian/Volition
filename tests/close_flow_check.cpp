@@ -20,6 +20,7 @@
 #include "client_app.hpp"
 #include "envelope_builder.hpp"
 #include "envelope_channel.hpp"
+#include "mps_util.hpp"
 #include "qfluentribbon/theme_bridge.hpp"
 #include "qtheme/api.hpp"
 #include "qtheme/engine.hpp"
@@ -310,7 +311,7 @@ namespace
 		/// setup failure; callers assert).
 		[[nodiscard]] volition::TextDocumentView* makeTextTab(qint64 tabId)
 		{
-			(void)hostChannel->send(makeCreateSubWindow(tabId, QStringLiteral("Tab %1").arg(tabId)));
+			MPS_IGNORE_RESULT(hostChannel->send(makeCreateSubWindow(tabId, QStringLiteral("Tab %1").arg(tabId))));
 			if (!waitUntil(
 					[this]
 					{
@@ -330,7 +331,7 @@ namespace
 
 		void queryClose(qint64 tabId)
 		{
-			(void)hostChannel->send(makeQueryClose(tabId));
+			MPS_IGNORE_RESULT(hostChannel->send(makeQueryClose(tabId)));
 		}
 	};
 } // namespace
