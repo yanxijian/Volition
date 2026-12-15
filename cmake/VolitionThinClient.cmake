@@ -4,13 +4,13 @@
 
 function(volition_add_thin_client_exe exe_target lib_target library_base_name)
   add_executable(${exe_target}
-    "${CMAKE_SOURCE_DIR}/clients/common/thin_main.cpp"
+    "${PROJECT_SOURCE_DIR}/clients/common/thin_main.cpp"
   )
   target_compile_definitions(${exe_target} PRIVATE
     VOLITION_CLIENT_DLL_BASENAME="${library_base_name}"
   )
   target_include_directories(${exe_target} PRIVATE
-    "${CMAKE_SOURCE_DIR}/clients/common"
+    "${PROJECT_SOURCE_DIR}/clients/common"
   )
   target_link_libraries(${exe_target} PRIVATE Qt6::Core)
   add_dependencies(${exe_target} ${lib_target})

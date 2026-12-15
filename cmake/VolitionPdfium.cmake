@@ -22,7 +22,7 @@ if(NOT _volition_have_pdfium)
     list(APPEND _volition_prefix_candidates "${VOLITION_PDFIUM_PREFIX}")
   endif()
   list(APPEND _volition_prefix_candidates
-    "${CMAKE_SOURCE_DIR}/../pdfium_all/output"
+    "${PROJECT_SOURCE_DIR}/../pdfium_all/output"
   )
   foreach(_pref IN LISTS _volition_prefix_candidates)
     set(_inc "${_pref}/include/pdfium")
@@ -66,8 +66,8 @@ if(NOT _volition_have_pdfium AND VOLITION_DEV_EMBED_PDFIUM)
     list(APPEND _volition_pdfium_candidates "${VOLITION_PDFIUM_SOURCE_DIR}")
   endif()
   list(APPEND _volition_pdfium_candidates
-    "${CMAKE_SOURCE_DIR}/../pdfium_all/pdfium"
-    "${CMAKE_SOURCE_DIR}/../pdfium_all"
+    "${PROJECT_SOURCE_DIR}/../pdfium_all/pdfium"
+    "${PROJECT_SOURCE_DIR}/../pdfium_all"
   )
   foreach(_cand IN LISTS _volition_pdfium_candidates)
     if(EXISTS "${_cand}/CMakeLists.txt" AND EXISTS "${_cand}/public/fpdfview.h")
