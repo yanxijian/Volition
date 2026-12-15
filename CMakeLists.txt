@@ -44,6 +44,24 @@ if(NOT VOLITION_BUILD_APPS)
 endif()
 
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Network)
+
+# Release-only Qt installations (common on developer machines) still link in
+# Debug; deploying with --debug would fail because qwindowsd/qwindowsd lookups
+# are absent. Use --debug only when the Qt package actually exposes a Debug
+# configuration.
+set(VOLITION_QT_DEPLOY_FLAG "--release")
+if(TARGET Qt6::Core)
+  get_target_property(_volition_qt_configs Qt6::Core IMPORTED_CONFIGURATIONS)
+  if(_volition_qt_configs)
+    foreach(_volition_qt_config IN LISTS _volition_qt_configs)
+      string(TOUPPER "${_volition_qt_config}" _volition_qt_config_upper)
+      if(_volition_qt_config_upper STREQUAL "DEBUG")
+        set(VOLITION_QT_DEPLOY_FLAG "$<IF:$<CONFIG:Debug>,--debug,--release>")
+        break()
+      endif()
+    endforeach()
+  endif()
+endif()
 if(Qt6_VERSION VERSION_LESS "6.8")
   message(FATAL_ERROR "Qt 6.8+ required, found ${Qt6_VERSION}")
 endif()
@@ -156,23 +174,23 @@ endif()
 if(WIN32 AND WINDEPLOYQT_EXECUTABLE)
   set(_volition_deploy_cmds
     COMMAND "${WINDEPLOYQT_EXECUTABLE}"
-            "$<IF:$<CONFIG:Debug>,--debug,--release>"
+            "${VOLITION_QT_DEPLOY_FLAG}"
             --no-translations
             --compiler-runtime
             $<TARGET_FILE:volition_host>
     COMMAND "${WINDEPLOYQT_EXECUTABLE}"
-            "$<IF:$<CONFIG:Debug>,--debug,--release>"
+            "${VOLITION_QT_DEPLOY_FLAG}"
             --no-translations
             $<TARGET_FILE:volition_text>
     COMMAND "${WINDEPLOYQT_EXECUTABLE}"
-            "$<IF:$<CONFIG:Debug>,--debug,--release>"
+            "${VOLITION_QT_DEPLOY_FLAG}"
             --no-translations
             $<TARGET_FILE:volition_markdown>
   )
   if(_volition_have_pdf_client)
     list(APPEND _volition_deploy_cmds
       COMMAND "${WINDEPLOYQT_EXECUTABLE}"
-              "$<IF:$<CONFIG:Debug>,--debug,--release>"
+              "${VOLITION_QT_DEPLOY_FLAG}"
               --no-translations
               $<TARGET_FILE:volition_pdf>
     )
